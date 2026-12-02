@@ -65,7 +65,7 @@ class Probe:
                 "x-ratelimit-limit", "x-ratelimit-remaining", "retry-after")},
         }
         self.report["requests"].append(rec)
-        slash = "" if r.path_used == path else f" (worked as {r.path_used})"
+        slash = "" if r.path_used == path or r.status == 404 else f" (worked as {r.path_used})"
         self.say(f"  {r.status} {path} [{namespace}] {len(r.content):,} B in {r.elapsed:.1f}s{slash}")
         return r
 

@@ -21,10 +21,10 @@ def test_retention_on_synthetic_old_data(cfg):
     ages_days = [45, 31, 29, 5, 0]
     for k, age in enumerate(ages_days):
         ts = now - age * DAY
-        status, _ = store_snapshot(con, cfg.data_dir, 1, 2, "auctions", _body(k, 100 + k),
+        status, _ = store_snapshot(con, cfg.data_dir, 110, "auctions", _body(k, 100 + k),
                                    last_modified=None, fetched_at=ts)
         assert status == "new"
-        con.execute("INSERT INTO fetch_log (ruleset_id, house_id, kind, attempted_at, status) VALUES (1,2,'auctions',?,'new')", (ts,))
+        con.execute("INSERT INTO fetch_log (house_id, kind, attempted_at, status) VALUES (110,'auctions',?,'new')", (ts,))
         con.execute("INSERT INTO runs (started_at, status) VALUES (?, 'ok')", (ts,))
     con.commit()
     files_before = sorted(cfg.raw_dir.rglob("*.parquet"))
@@ -51,14 +51,14 @@ def test_retention_window_is_configurable(cfg):
     con = dbm.connect(cfg.db_path)
     now = int(time.time())
     for k, age in enumerate([10, 3]):
-        store_snapshot(con, cfg.data_dir, 1, 2, "auctions", _body(k, 50), last_modified=None, fetched_at=now - age * DAY)
+        store_snapshot(con, cfg.data_dir, 110, "auctions", _body(k, 50), last_modified=None, fetched_at=now - age * DAY)
     apply_retention(con, cfg.data_dir, days=7, now=now)
     assert con.execute("SELECT count(*) FROM snapshots").fetchone()[0] == 1
     assert len(list(cfg.raw_dir.rglob("*.parquet"))) == 1
 
 
 def test_parquet_layout(cfg):
-    assert parquet_relpath(1, 2, "auctions", 0) == "raw/1/2/19700101T000000Z.parquet"
-    assert parquet_relpath(1, 2, "commodities", 0) == "raw/1/2/commodities/19700101T000000Z.parquet"
+    assert parquet_relpath(110, "auctions", 0) == "raw/110/19700101T000000Z.parquet"
+    assert parquet_relpath(110, "commodities", 0) == "raw/110/commodities/19700101T000000Z.parquet"
     t = auctions_to_table(_body(0, 1)["auctions"])
     assert t.num_rows == 5

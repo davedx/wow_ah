@@ -1,0 +1,95 @@
+{
+ "_links": {
+  "self": {
+   "href": "https://eu.api.blizzard.com/data/wow/item/10051?namespace=static-1.60.1_70399-forever-eu"
+  }
+ },
+ "id": 10051,
+ "name": "Red Mageweave Bag",
+ "quality": {
+  "type": "COMMON",
+  "name": "Common"
+ },
+ "level": 35,
+ "required_level": 0,
+ "media": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/media/item/10051?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "id": 10051
+ },
+ "item_class": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/item-class/1?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "name": "Container",
+  "id": 1
+ },
+ "item_subclass": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/item-class/1/item-subclass/0?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "name": "Bag",
+  "id": 0
+ },
+ "inventory_type": {
+  "type": "BAG",
+  "name": "Bag"
+ },
+ "purchase_price": 10000,
+ "sell_price": 2500,
+ "max_count": 0,
+ "is_equippable": true,
+ "is_stackable": false,
+ "preview_item": {
+  "item": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item/10051?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "id": 10051
+  },
+  "quality": {
+   "type": "COMMON",
+   "name": "Common"
+  },
+  "name": "Red Mageweave Bag",
+  "media": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/media/item/10051?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "id": 10051
+  },
+  "item_class": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/1?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Container",
+   "id": 1
+  },
+  "item_subclass": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/1/item-subclass/0?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Bag",
+   "id": 0
+  },
+  "inventory_type": {
+   "type": "BAG",
+   "name": "Bag"
+  },
+  "sell_price": {
+   "value": 2500,
+   "display_strings": {
+    "header": "Sell Price:",
+    "gold": "0",
+    "silver": "25",
+    "copper": "0"
+   }
+  },
+  "container_slots": {
+   "value": 14,
+   "display_string": "14 Slot Bag"
+  }
+ },
+ "purchase_quantity": 1
+}

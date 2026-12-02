@@ -1,0 +1,16 @@
+{
+ "_links": {
+  "self": {
+   "href": "https://eu.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-eu"
+  }
+ },
+ "id": 1,
+ "name": "PvP",
+ "auctions": {
+  "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/?namespace=dynamic-forever-eu"
+ },
+ "status": {
+  "type": "UP",
+  "name": "Up"
+ }
+}

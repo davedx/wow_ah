@@ -1,4 +1,8 @@
-"""Hourly collector: fetch every ruleset/house snapshot, store raw Parquet + SQLite aggregates + sales."""
+"""Collector: fetch every house's auctions + commodities feed, store raw Parquet + SQLite aggregates + sales.
+
+House ids are global: /data/wow/ruleset/{id}/auctions/{house} returns the same data for every ruleset id
+(verified by the probe, see docs/API_NOTES.md), so each house is fetched once per run.
+"""
 
 from __future__ import annotations
 
@@ -46,8 +50,8 @@ def ts_label(ts: int) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
-def parquet_relpath(ruleset_id: int, house_id: int, kind: str, ts: int) -> str:
-    sub = f"{ruleset_id}/{house_id}" if kind == "auctions" else f"{ruleset_id}/{house_id}/{kind}"
+def parquet_relpath(house_id: int, kind: str, ts: int) -> str:
+    sub = f"{house_id}" if kind == "auctions" else f"{house_id}/{kind}"
     return f"raw/{sub}/{ts_label(ts)}.parquet"
 
 
@@ -59,17 +63,16 @@ def content_hash(auctions: list) -> str:
     return h.hexdigest()
 
 
-def last_snapshot(con, ruleset_id, house_id, kind):
+def last_snapshot(con, house_id, kind):
     return con.execute(
-        "SELECT * FROM snapshots WHERE ruleset_id=? AND house_id=? AND kind=? ORDER BY ts DESC, snapshot_id DESC LIMIT 1",
-        (ruleset_id, house_id, kind),
+        "SELECT * FROM snapshots WHERE house_id=? AND kind=? ORDER BY ts DESC, snapshot_id DESC LIMIT 1",
+        (house_id, kind),
     ).fetchone()
 
 
 def store_snapshot(
     con,
     data_dir: Path,
-    ruleset_id: int,
     house_id: int,
     kind: str,
     body,
@@ -82,7 +85,7 @@ def store_snapshot(
     """Process one fetched snapshot body. Returns ('new'|'unchanged', snapshot_id)."""
     auctions = extract_auctions(body)
     chash = content_hash(auctions)
-    prev = last_snapshot(con, ruleset_id, house_id, kind)
+    prev = last_snapshot(con, house_id, kind)
     if prev is not None and prev["content_hash"] == chash:
         return "unchanged", prev["snapshot_id"]
 
@@ -90,12 +93,12 @@ def store_snapshot(
     if prev is not None and ts <= prev["ts"]:
         # Changed content but no newer Last-Modified: fall back to fetch time so ordering holds.
         ts = max(fetched_at, prev["ts"] + 1)
-    table = auctions_to_table(auctions)
-    rel = parquet_relpath(ruleset_id, house_id, kind, ts)
+    # Sorted by item then price: ~19% smaller zstd files, and cheapest-first reads per item.
+    table = auctions_to_table(auctions).sort_by([("item_id", "ascending"), ("unit_price", "ascending")])
+    rel = parquet_relpath(house_id, kind, ts)
     path = data_dir / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     meta = {
-        b"ruleset_id": str(ruleset_id).encode(),
         b"house_id": str(house_id).encode(),
         b"kind": kind.encode(),
         b"ts": str(ts).encode(),
@@ -108,18 +111,18 @@ def store_snapshot(
 
     aggs = aggregate(table)
     cur = con.execute(
-        """INSERT INTO snapshots (ruleset_id, house_id, kind, ts, fetched_at, last_modified, content_hash,
+        """INSERT INTO snapshots (house_id, kind, ts, fetched_at, last_modified, content_hash,
                                   n_auctions, n_items, bytes, parquet_path, prev_snapshot_id)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-        (ruleset_id, house_id, kind, ts, fetched_at, last_modified, chash, table.num_rows, len(aggs),
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+        (house_id, kind, ts, fetched_at, last_modified, chash, table.num_rows, len(aggs),
          n_bytes, rel, prev["snapshot_id"] if prev is not None else None),
     )
     sid = cur.lastrowid
     con.executemany(
-        """INSERT INTO item_stats (snapshot_id, ruleset_id, house_id, ts, item_id, n_auctions, n_buyout_auctions,
+        """INSERT INTO item_stats (snapshot_id, house_id, ts, item_id, n_auctions, n_buyout_auctions,
                                    total_qty, buyout_qty, min_buyout, p10, median)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-        [(sid, ruleset_id, house_id, ts, a["item_id"], a["n_auctions"], a["n_buyout_auctions"], a["total_qty"],
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+        [(sid, house_id, ts, a["item_id"], a["n_auctions"], a["n_buyout_auctions"], a["total_qty"],
           a["buyout_qty"], a["min_buyout"], a["p10"], a["median"]) for a in aggs],
     )
 
@@ -127,16 +130,16 @@ def store_snapshot(
         prev_table = pq.read_table(data_dir / prev["parquet_path"])
         rows, summ = detect_sales(prev_table, table, ts - prev["ts"], bucket_min_minutes)
         con.executemany(
-            """INSERT INTO sales (snapshot_id, ruleset_id, house_id, item_id, window_start, window_end, units_sold,
+            """INSERT INTO sales (snapshot_id, house_id, kind, item_id, window_start, window_end, units_sold,
                                   gold_copper, n_auctions_sold, n_ambiguous, units_ambiguous)
                VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-            [(sid, ruleset_id, house_id, r["item_id"], prev["ts"], ts, r["units_sold"], r["gold_copper"],
+            [(sid, house_id, kind, r["item_id"], prev["ts"], ts, r["units_sold"], r["gold_copper"],
               r["n_auctions_sold"], r["n_ambiguous"], r["units_ambiguous"]) for r in rows],
         )
         con.execute(
-            """INSERT INTO sales_windows (snapshot_id, ruleset_id, house_id, window_start, window_end, n_disappeared,
+            """INSERT INTO sales_windows (snapshot_id, house_id, kind, window_start, window_end, n_disappeared,
                                           n_sold, n_ambiguous, n_no_buyout, n_partial) VALUES (?,?,?,?,?,?,?,?,?,?)""",
-            (sid, ruleset_id, house_id, prev["ts"], ts, summ["n_disappeared"], summ["n_sold"], summ["n_ambiguous"],
+            (sid, house_id, kind, prev["ts"], ts, summ["n_disappeared"], summ["n_sold"], summ["n_ambiguous"],
              summ["n_no_buyout"], summ["n_partial"]),
         )
     con.commit()
@@ -149,59 +152,68 @@ class Collector:
         self.client = client or make_client(cfg)
         self.con = dbm.connect(cfg.db_path)
         self.dyn = cfg.api["namespace_dynamic"]
+        self.locale = cfg.api.get("locale")
         self.buckets = {**DEFAULT_BUCKET_MIN_MINUTES, **cfg.raw.get("sales", {}).get("bucket_min_minutes", {})}
-        self.kinds = cfg.collector.get("kinds", ["auctions"])
+        self.kinds = cfg.collector.get("kinds", ["auctions", "commodities"])
+        self.via = int(cfg.collector.get("fetch_via_ruleset", 1))
 
-    def discover(self) -> list[tuple[int, int, str]]:
-        """Returns [(ruleset_id, house_id, house_name)] and refreshes the rulesets/houses tables."""
+    def discover(self) -> list[tuple[int, str]]:
+        """Refresh rulesets/houses tables. Returns [(house_id, name)], the union over all rulesets' indexes."""
         now = int(time.time())
-        r = self.client.get("/data/wow/ruleset/index", self.dyn, locale=self.cfg.api.get("locale"))
+        r = self.client.get("/data/wow/ruleset/index", self.dyn, locale=self.locale)
         if r.status != 200:
             raise ApiError(f"ruleset index: HTTP {r.status}", r.status)
-        body = r.json()
-        rulesets = body.get("rulesets") or body.get("results") or []
-        wanted = set(self.cfg.collector.get("rulesets") or [])
-        out = []
+        rulesets = r.json().get("rulesets") or []
+        houses: dict[int, str] = {}
         for rs in rulesets:
             rid = rs.get("id")
-            if rid is None or (wanted and rid not in wanted):
+            if rid is None:
                 continue
             name = rs.get("name")
-            if isinstance(name, dict):
-                name = name.get("en_GB") or next(iter(name.values()), None)
+            if name is None:  # the index only has ids; names come from /data/wow/ruleset/{id}
+                d = self.client.get(f"/data/wow/ruleset/{rid}", self.dyn, locale=self.locale)
+                name = d.json().get("name") if d.status == 200 else None
             self.con.execute("INSERT OR REPLACE INTO rulesets VALUES (?,?,?)", (rid, name, now))
-            ar = self.client.get(f"/data/wow/ruleset/{rid}/auctions/", self.dyn, locale=self.cfg.api.get("locale"))
+            ar = self.client.get(f"/data/wow/ruleset/{rid}/auctions/", self.dyn, locale=self.locale)
             if ar.status != 200:
                 log.error("auction index for ruleset %s: HTTP %s", rid, ar.status)
                 continue
-            ab = ar.json()
-            houses = ab.get("auctions") or ab.get("auction_houses") or ab.get("houses") or []
-            for h in houses:
-                hid = h.get("id")
-                hname = h.get("name")
-                if isinstance(hname, dict):
-                    hname = hname.get("en_GB") or next(iter(hname.values()), None)
-                self.con.execute(
-                    "INSERT OR REPLACE INTO houses VALUES (?,?,?,?,?)", (rid, hid, hname, faction_of(hname), now)
-                )
-                out.append((rid, hid, hname))
+            for h in ar.json().get("auctions") or []:
+                if h.get("id") is not None:
+                    houses[int(h["id"])] = h.get("name")
+        for hid, hname in houses.items():
+            self.con.execute(
+                """INSERT INTO houses (house_id, name, faction, updated_at) VALUES (?,?,?,?)
+                   ON CONFLICT(house_id) DO UPDATE SET name=excluded.name, faction=excluded.faction,
+                   updated_at=excluded.updated_at""",
+                (hid, hname, faction_of(hname), now))
         self.con.commit()
-        return out
+        dbm.sync_groups(self.con, self.cfg)
+        ungrouped = [h for (h,) in self.con.execute("SELECT house_id FROM houses WHERE group_id IS NULL")]
+        if ungrouped:
+            log.warning("houses not in any config.toml [houses] group: %s", ungrouped)
+        return sorted(houses.items())
 
-    def fetch_house(self, run_id: int, rid: int, hid: int, kind: str) -> str:
+    def fetch_house(self, run_id: int, hid: int, kind: str) -> str:
         t0 = time.time()
-        path = f"/data/wow/ruleset/{rid}/auctions/{hid}" + ("" if kind == "auctions" else f"/{kind}")
-        prev = last_snapshot(self.con, rid, hid, kind)
-        ims = prev["last_modified"] if prev is not None else None
-        status, http_status, sid, err = "error", None, None, None
+        path = f"/data/wow/ruleset/{self.via}/auctions/{hid}" + ("" if kind == "auctions" else f"/{kind}")
+        prev = last_snapshot(self.con, hid, kind)
+        # Last-Modified of the latest successful fetch, not of the latest stored snapshot: an unchanged
+        # (deduplicated) feed would otherwise never get a cheap 304.
+        seen = self.con.execute(
+            "SELECT last_modified FROM fetch_log WHERE house_id=? AND kind=? AND status IN ('new','unchanged') "
+            "AND last_modified IS NOT NULL ORDER BY id DESC LIMIT 1", (hid, kind)).fetchone()
+        ims = seen[0] if seen is not None else (prev["last_modified"] if prev is not None else None)
+        status, http_status, sid, err, lm = "error", None, None, None, None
         try:
-            r = self.client.get(path, self.dyn, if_modified_since=ims, locale=self.cfg.api.get("locale"))
+            r = self.client.get(path, self.dyn, if_modified_since=ims, locale=self.locale)
             http_status = r.status
+            lm = r.last_modified
             if r.status == 304:
                 status, sid = "not_modified", prev["snapshot_id"]
             elif r.status == 200:
                 status, sid = store_snapshot(
-                    self.con, self.cfg.data_dir, rid, hid, kind, r.json(),
+                    self.con, self.cfg.data_dir, hid, kind, r.json(),
                     last_modified=r.last_modified, fetched_at=int(time.time()), n_bytes=len(r.content),
                     bucket_min_minutes=self.buckets,
                 )
@@ -212,33 +224,32 @@ class Collector:
             err = f"{type(e).__name__}: {e}"
             log.exception("fetch %s failed", path)
         self.con.execute(
-            """INSERT INTO fetch_log (run_id, ruleset_id, house_id, kind, attempted_at, status, http_status,
+            """INSERT INTO fetch_log (run_id, house_id, kind, attempted_at, status, http_status, last_modified,
                                       snapshot_id, duration_s, error) VALUES (?,?,?,?,?,?,?,?,?,?)""",
-            (run_id, rid, hid, kind, int(t0), status, http_status, sid, round(time.time() - t0, 2), err),
+            (run_id, hid, kind, int(t0), status, http_status, lm, sid, round(time.time() - t0, 2), err),
         )
         self.con.commit()
-        log.info("ruleset %s house %s %s: %s (%.1fs)%s", rid, hid, kind, status, time.time() - t0,
-                 f" {err}" if err else "")
+        log.info("house %s %s: %s (%.1fs)%s", hid, kind, status, time.time() - t0, f" {err}" if err else "")
         return status
 
-    def run(self) -> dict:
+    def run(self, fetch_items: bool = True) -> dict:
         started = int(time.time())
         run_id = self.con.execute("INSERT INTO runs (started_at, status) VALUES (?, 'running')", (started,)).lastrowid
         self.con.commit()
         counts = {"new": 0, "unchanged": 0, "not_modified": 0, "error": 0}
         note = None
         try:
-            houses = self.discover()
-            for rid, hid, _ in houses:
+            for hid, _ in self.discover():
                 for kind in self.kinds:
-                    counts[self.fetch_house(run_id, rid, hid, kind)] += 1
-            try:
-                n = refresh_items(self.con, self.client, self.cfg)
-                if n:
-                    log.info("item metadata: %d items fetched", n)
-            except Exception as e:  # noqa: BLE001
-                log.exception("item metadata refresh failed")
-                note = f"items: {e}"
+                    counts[self.fetch_house(run_id, hid, kind)] += 1
+            if fetch_items:
+                try:
+                    n = refresh_items(self.con, self.client, self.cfg)
+                    if n:
+                        log.info("item metadata: %d items fetched", n)
+                except Exception as e:  # noqa: BLE001
+                    log.exception("item metadata refresh failed")
+                    note = f"items: {e}"
             status = "ok" if counts["error"] == 0 else "partial"
         except Exception as e:  # noqa: BLE001
             log.exception("collector run failed")
@@ -249,7 +260,7 @@ class Collector:
              note, run_id),
         )
         self.con.commit()
-        log.info("run %s %s: %s", run_id, status, counts)
+        log.info("run %s %s in %.0fs: %s", run_id, status, time.time() - started, counts)
         return {"run_id": run_id, "status": status, **counts, "note": note}
 
 

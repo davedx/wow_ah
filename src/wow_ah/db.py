@@ -15,18 +15,19 @@ CREATE TABLE IF NOT EXISTS rulesets (
     updated_at   INTEGER
 );
 
+-- House ids are global (the API ignores the ruleset in the URL). group_id / group_label come from
+-- config.toml [houses] and are rewritten on every collector run and every analysis connect.
 CREATE TABLE IF NOT EXISTS houses (
-    ruleset_id   INTEGER NOT NULL,
-    house_id     INTEGER NOT NULL,
+    house_id     INTEGER PRIMARY KEY,
     name         TEXT,
     faction      TEXT,          -- alliance | horde | neutral
-    updated_at   INTEGER,
-    PRIMARY KEY (ruleset_id, house_id)
+    group_id     INTEGER,       -- connected market (A + H + Blackwater), from config
+    group_label  TEXT,
+    updated_at   INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS snapshots (
     snapshot_id      INTEGER PRIMARY KEY AUTOINCREMENT,
-    ruleset_id       INTEGER NOT NULL,
     house_id         INTEGER NOT NULL,
     kind             TEXT NOT NULL DEFAULT 'auctions',
     ts               INTEGER NOT NULL,   -- data time: Last-Modified if given, else fetched_at
@@ -39,12 +40,11 @@ CREATE TABLE IF NOT EXISTS snapshots (
     parquet_path     TEXT,               -- relative to data/
     prev_snapshot_id INTEGER
 );
-CREATE INDEX IF NOT EXISTS snapshots_house_ts ON snapshots (ruleset_id, house_id, kind, ts);
+CREATE INDEX IF NOT EXISTS snapshots_house_ts ON snapshots (house_id, kind, ts);
 CREATE INDEX IF NOT EXISTS snapshots_ts ON snapshots (ts);
 
 CREATE TABLE IF NOT EXISTS item_stats (
     snapshot_id       INTEGER NOT NULL,
-    ruleset_id        INTEGER NOT NULL,
     house_id          INTEGER NOT NULL,
     ts                INTEGER NOT NULL,
     item_id           INTEGER NOT NULL,
@@ -58,13 +58,13 @@ CREATE TABLE IF NOT EXISTS item_stats (
 );
 -- Plain rowid tables (not WITHOUT ROWID): DuckDB's sqlite scanner can only parallelise rowid tables (~5x faster).
 CREATE UNIQUE INDEX IF NOT EXISTS item_stats_pk ON item_stats (snapshot_id, item_id);
-CREATE INDEX IF NOT EXISTS item_stats_item ON item_stats (item_id, ruleset_id, house_id, ts);
+CREATE INDEX IF NOT EXISTS item_stats_item ON item_stats (item_id, house_id, ts);
 CREATE INDEX IF NOT EXISTS item_stats_ts ON item_stats (ts);
 
 CREATE TABLE IF NOT EXISTS sales (
     snapshot_id      INTEGER NOT NULL,   -- the later snapshot of the pair
-    ruleset_id       INTEGER NOT NULL,
     house_id         INTEGER NOT NULL,
+    kind             TEXT NOT NULL,      -- auctions | commodities (an item only ever appears in one)
     item_id          INTEGER NOT NULL,
     window_start     INTEGER NOT NULL,
     window_end       INTEGER NOT NULL,
@@ -75,14 +75,14 @@ CREATE TABLE IF NOT EXISTS sales (
     units_ambiguous  INTEGER NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS sales_pk ON sales (snapshot_id, item_id);
-CREATE INDEX IF NOT EXISTS sales_item ON sales (item_id, ruleset_id, house_id, window_end);
+CREATE INDEX IF NOT EXISTS sales_item ON sales (item_id, house_id, window_end);
 CREATE INDEX IF NOT EXISTS sales_end ON sales (window_end);
 
 -- One row per snapshot pair that was diffed, so hours with zero sales are distinguishable from gaps.
 CREATE TABLE IF NOT EXISTS sales_windows (
     snapshot_id    INTEGER PRIMARY KEY,
-    ruleset_id     INTEGER NOT NULL,
     house_id       INTEGER NOT NULL,
+    kind           TEXT NOT NULL,
     window_start   INTEGER NOT NULL,
     window_end     INTEGER NOT NULL,
     n_disappeared  INTEGER,
@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS items (
     is_stackable     INTEGER,
     max_count        INTEGER,
     status           TEXT,      -- ok | missing
+    source_ns        TEXT,      -- static namespace the metadata came from
     fetched_at       INTEGER
 );
 CREATE INDEX IF NOT EXISTS items_name ON items (name COLLATE NOCASE);
@@ -127,19 +128,30 @@ CREATE TABLE IF NOT EXISTS runs (
 CREATE TABLE IF NOT EXISTS fetch_log (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id       INTEGER,
-    ruleset_id   INTEGER,
     house_id     INTEGER,
     kind         TEXT,
     attempted_at INTEGER NOT NULL,
     status       TEXT NOT NULL,     -- new | unchanged | not_modified | error
     http_status  INTEGER,
+    last_modified TEXT,             -- Last-Modified seen on this fetch (used for If-Modified-Since)
     snapshot_id  INTEGER,
     duration_s   REAL,
     error        TEXT
 );
-CREATE INDEX IF NOT EXISTS fetch_log_house ON fetch_log (ruleset_id, house_id, kind, attempted_at);
+CREATE INDEX IF NOT EXISTS fetch_log_house ON fetch_log (house_id, kind, attempted_at);
 CREATE INDEX IF NOT EXISTS fetch_log_at ON fetch_log (attempted_at);
 """
+
+
+def sync_groups(con: sqlite3.Connection, cfg) -> None:
+    """Write config.toml [houses] groups onto the houses table."""
+    groups = cfg.raw.get("houses", {}).get("groups", [])
+    con.execute("UPDATE houses SET group_id = NULL, group_label = NULL")
+    for g in groups:
+        for hid in g.get("houses", []):
+            con.execute("UPDATE houses SET group_id = ?, group_label = ? WHERE house_id = ?",
+                        (int(g["id"]), str(g.get("ruleset", f"group {g['id']}")), int(hid)))
+    con.commit()
 
 
 def connect(path: Path) -> sqlite3.Connection:

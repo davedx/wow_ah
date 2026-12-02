@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<key>WOW_AH_ROOT</key>
+		<string>/Users/dave/startups/wow_ah</string>
+	</dict>
+	<key>Label</key>
+	<string>com.wow-ah.collect</string>
+	<key>LowPriorityIO</key>
+	<true/>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/dave/startups/wow_ah/.venv/bin/ah</string>
+		<string>collect</string>
+	</array>
+	<key>StandardErrorPath</key>
+	<string>/Users/dave/startups/wow_ah/logs/launchd-collect.err.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/dave/startups/wow_ah/logs/launchd-collect.out.log</string>
+	<key>StartCalendarInterval</key>
+	<array>
+		<dict>
+			<key>Minute</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>Minute</key>
+			<integer>17</integer>
+		</dict>
+		<dict>
+			<key>Minute</key>
+			<integer>32</integer>
+		</dict>
+		<dict>
+			<key>Minute</key>
+			<integer>47</integer>
+		</dict>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>/Users/dave/startups/wow_ah</string>
+</dict>
+</plist>

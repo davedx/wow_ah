@@ -1,0 +1,121 @@
+{
+ "_links": {
+  "self": {
+   "href": "https://eu.api.blizzard.com/data/wow/item/1495?namespace=static-1.60.1_70399-forever-eu"
+  }
+ },
+ "id": 1495,
+ "name": "Calico Shoes",
+ "quality": {
+  "type": "POOR",
+  "name": "Poor"
+ },
+ "level": 13,
+ "required_level": 8,
+ "media": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/media/item/1495?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "id": 1495
+ },
+ "item_class": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/item-class/4?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "name": "Armor",
+  "id": 4
+ },
+ "item_subclass": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/item-class/4/item-subclass/1?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "name": "Cloth",
+  "id": 1
+ },
+ "inventory_type": {
+  "type": "FEET",
+  "name": "Feet"
+ },
+ "purchase_price": 294,
+ "sell_price": 58,
+ "max_count": 0,
+ "is_equippable": true,
+ "is_stackable": false,
+ "preview_item": {
+  "item": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item/1495?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "id": 1495
+  },
+  "quality": {
+   "type": "POOR",
+   "name": "Poor"
+  },
+  "name": "Calico Shoes",
+  "media": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/media/item/1495?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "id": 1495
+  },
+  "item_class": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/4?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Armor",
+   "id": 4
+  },
+  "item_subclass": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/4/item-subclass/1?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Cloth",
+   "id": 1
+  },
+  "inventory_type": {
+   "type": "FEET",
+   "name": "Feet"
+  },
+  "armor": {
+   "value": 15,
+   "display": {
+    "display_string": "15 Armor",
+    "color": {
+     "r": 255,
+     "g": 255,
+     "b": 255,
+     "a": 1.0
+    }
+   }
+  },
+  "sell_price": {
+   "value": 58,
+   "display_strings": {
+    "header": "Sell Price:",
+    "gold": "0",
+    "silver": "0",
+    "copper": "58"
+   }
+  },
+  "requirements": {
+   "level": {
+    "value": 8,
+    "display_string": "Requires Level 8"
+   }
+  },
+  "durability": {
+   "value": 25,
+   "display_string": "Durability 25 / 25"
+  }
+ },
+ "purchase_quantity": 1,
+ "appearances": [
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-appearance/63513?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "id": 63513
+  }
+ ]
+}

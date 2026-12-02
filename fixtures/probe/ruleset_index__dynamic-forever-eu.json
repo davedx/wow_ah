@@ -1,0 +1,33 @@
+{
+ "_links": {
+  "self": {
+   "href": "https://eu.api.blizzard.com/data/wow/ruleset/?namespace=dynamic-forever-eu"
+  }
+ },
+ "rulesets": [
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-eu"
+   },
+   "id": 1
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/15?namespace=dynamic-forever-eu"
+   },
+   "id": 15
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/3?namespace=dynamic-forever-eu"
+   },
+   "id": 3
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/2?namespace=dynamic-forever-eu"
+   },
+   "id": 2
+  }
+ ]
+}

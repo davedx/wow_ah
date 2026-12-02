@@ -1,0 +1,539 @@
+{
+ "page": 1,
+ "pageSize": 5,
+ "maxPageSize": 5,
+ "pageCount": 200,
+ "resultCountCapped": true,
+ "results": [
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item/25?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "data": {
+    "level": 2,
+    "required_level": 1,
+    "sell_price": 7,
+    "item_subclass": {
+     "name": {
+      "it_IT": "Spada",
+      "ru_RU": "Меч",
+      "en_GB": "Sword",
+      "zh_TW": "劍",
+      "ko_KR": "도검",
+      "en_US": "Sword",
+      "es_MX": "Espada",
+      "pt_BR": "Espada",
+      "es_ES": "Espada",
+      "zh_CN": "剑",
+      "fr_FR": "Epée",
+      "de_DE": "Schwert"
+     },
+     "id": 7
+    },
+    "is_equippable": true,
+    "purchase_quantity": 1,
+    "media": {
+     "id": 25
+    },
+    "item_class": {
+     "name": {
+      "it_IT": "Armi",
+      "ru_RU": "Оружие",
+      "en_GB": "Weapon",
+      "zh_TW": "武器",
+      "ko_KR": "무기",
+      "en_US": "Weapon",
+      "es_MX": "Arma",
+      "pt_BR": "Arma",
+      "es_ES": "Arma",
+      "zh_CN": "武器",
+      "fr_FR": "Arme",
+      "de_DE": "Waffe"
+     },
+     "id": 2
+    },
+    "quality": {
+     "name": {
+      "it_IT": "Comune",
+      "ru_RU": "Обычное",
+      "en_GB": "Common",
+      "zh_TW": "普通",
+      "ko_KR": "일반",
+      "en_US": "Common",
+      "es_MX": "Común",
+      "pt_BR": "Comum",
+      "es_ES": "Común",
+      "zh_CN": "普通",
+      "fr_FR": "Commun",
+      "de_DE": "Verbreitet"
+     },
+     "type": "COMMON"
+    },
+    "max_count": 0,
+    "is_stackable": false,
+    "appearances": [
+     {
+      "id": 63223
+     }
+    ],
+    "name": {
+     "it_IT": "Spada Corta Consunta",
+     "ru_RU": "Иссеченный короткий меч",
+     "en_GB": "Worn Shortsword",
+     "zh_TW": "破損的短劍",
+     "ko_KR": "낡은 쇼트소드",
+     "en_US": "Worn Shortsword",
+     "es_MX": "Espada corta desgastada",
+     "pt_BR": "Espadim Usado",
+     "es_ES": "Espada corta desgastada",
+     "zh_CN": "破损的短剑",
+     "fr_FR": "Vieille épée courte",
+     "de_DE": "Abgenutztes Kurzschwert"
+    },
+    "purchase_price": 35,
+    "id": 25,
+    "inventory_type": {
+     "name": {
+      "it_IT": "Mano primaria",
+      "ru_RU": "Правая рука",
+      "en_GB": "Main Hand",
+      "zh_TW": "主手",
+      "ko_KR": "주장비",
+      "en_US": "Main Hand",
+      "es_MX": "Mano derecha",
+      "pt_BR": "Mão principal",
+      "es_ES": "Mano principal",
+      "zh_CN": "主手",
+      "fr_FR": "Main droite",
+      "de_DE": "Waffenhand"
+     },
+     "type": "WEAPONMAINHAND"
+    }
+   }
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item/35?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "data": {
+    "level": 2,
+    "required_level": 1,
+    "sell_price": 9,
+    "item_subclass": {
+     "name": {
+      "it_IT": "Bastone",
+      "ru_RU": "Посох",
+      "en_GB": "Staff",
+      "zh_TW": "法杖",
+      "ko_KR": "지팡이",
+      "en_US": "Staff",
+      "es_MX": "Bastón",
+      "pt_BR": "Cajado",
+      "es_ES": "Bastón",
+      "zh_CN": "法杖",
+      "fr_FR": "Bâton",
+      "de_DE": "Stab"
+     },
+     "id": 10
+    },
+    "is_equippable": true,
+    "purchase_quantity": 1,
+    "media": {
+     "id": 35
+    },
+    "item_class": {
+     "name": {
+      "it_IT": "Armi",
+      "ru_RU": "Оружие",
+      "en_GB": "Weapon",
+      "zh_TW": "武器",
+      "ko_KR": "무기",
+      "en_US": "Weapon",
+      "es_MX": "Arma",
+      "pt_BR": "Arma",
+      "es_ES": "Arma",
+      "zh_CN": "武器",
+      "fr_FR": "Arme",
+      "de_DE": "Waffe"
+     },
+     "id": 2
+    },
+    "quality": {
+     "name": {
+      "it_IT": "Comune",
+      "ru_RU": "Обычное",
+      "en_GB": "Common",
+      "zh_TW": "普通",
+      "ko_KR": "일반",
+      "en_US": "Common",
+      "es_MX": "Común",
+      "pt_BR": "Comum",
+      "es_ES": "Común",
+      "zh_CN": "普通",
+      "fr_FR": "Commun",
+      "de_DE": "Verbreitet"
+     },
+     "type": "COMMON"
+    },
+    "max_count": 0,
+    "is_stackable": false,
+    "appearances": [
+     {
+      "id": 63224
+     }
+    ],
+    "name": {
+     "it_IT": "Bastone Piegato",
+     "ru_RU": "Гнутый посох",
+     "en_GB": "Bent Staff",
+     "zh_TW": "彎曲的法杖",
+     "ko_KR": "구부러진 지팡이",
+     "en_US": "Bent Staff",
+     "es_MX": "Bastón doblado",
+     "pt_BR": "Cajado Curvado",
+     "es_ES": "Bastón doblado",
+     "zh_CN": "弯曲的法杖",
+     "fr_FR": "Vieux bâton",
+     "de_DE": "Gebogener Stab"
+    },
+    "purchase_price": 47,
+    "id": 35,
+    "inventory_type": {
+     "name": {
+      "it_IT": "Due mani",
+      "ru_RU": "Двуручное",
+      "en_GB": "Two-Hand",
+      "zh_TW": "雙手",
+      "ko_KR": "양손 장비",
+      "en_US": "Two-Hand",
+      "es_MX": "Dos manos",
+      "pt_BR": "Duas mãos",
+      "es_ES": "Dos manos",
+      "zh_CN": "双手",
+      "fr_FR": "Deux mains",
+      "de_DE": "Zweihändig"
+     },
+     "type": "TWOHWEAPON"
+    }
+   }
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item/36?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "data": {
+    "level": 2,
+    "required_level": 1,
+    "sell_price": 7,
+    "item_subclass": {
+     "name": {
+      "it_IT": "Mazza",
+      "ru_RU": "Дробящее",
+      "en_GB": "Mace",
+      "zh_TW": "錘",
+      "ko_KR": "둔기",
+      "en_US": "Mace",
+      "es_MX": "Maza",
+      "pt_BR": "Maça",
+      "es_ES": "Maza",
+      "zh_CN": "锤",
+      "fr_FR": "Masse",
+      "de_DE": "Streitkolben"
+     },
+     "id": 4
+    },
+    "is_equippable": true,
+    "purchase_quantity": 1,
+    "media": {
+     "id": 36
+    },
+    "item_class": {
+     "name": {
+      "it_IT": "Armi",
+      "ru_RU": "Оружие",
+      "en_GB": "Weapon",
+      "zh_TW": "武器",
+      "ko_KR": "무기",
+      "en_US": "Weapon",
+      "es_MX": "Arma",
+      "pt_BR": "Arma",
+      "es_ES": "Arma",
+      "zh_CN": "武器",
+      "fr_FR": "Arme",
+      "de_DE": "Waffe"
+     },
+     "id": 2
+    },
+    "quality": {
+     "name": {
+      "it_IT": "Comune",
+      "ru_RU": "Обычное",
+      "en_GB": "Common",
+      "zh_TW": "普通",
+      "ko_KR": "일반",
+      "en_US": "Common",
+      "es_MX": "Común",
+      "pt_BR": "Comum",
+      "es_ES": "Común",
+      "zh_CN": "普通",
+      "fr_FR": "Commun",
+      "de_DE": "Verbreitet"
+     },
+     "type": "COMMON"
+    },
+    "max_count": 0,
+    "is_stackable": false,
+    "appearances": [
+     {
+      "id": 63225
+     }
+    ],
+    "name": {
+     "it_IT": "Mazza Consunta",
+     "ru_RU": "Иссеченная палица",
+     "en_GB": "Worn Mace",
+     "zh_TW": "用舊的釘錘",
+     "ko_KR": "낡은 철퇴",
+     "en_US": "Worn Mace",
+     "es_MX": "Maza desgastada",
+     "pt_BR": "Maça Gasta",
+     "es_ES": "Maza desgastada",
+     "zh_CN": "用旧的钉锤",
+     "fr_FR": "Vieille masse",
+     "de_DE": "Abgenutzter Streitkolben"
+    },
+    "purchase_price": 38,
+    "id": 36,
+    "inventory_type": {
+     "name": {
+      "it_IT": "Mano primaria",
+      "ru_RU": "Правая рука",
+      "en_GB": "Main Hand",
+      "zh_TW": "主手",
+      "ko_KR": "주장비",
+      "en_US": "Main Hand",
+      "es_MX": "Mano derecha",
+      "pt_BR": "Mão principal",
+      "es_ES": "Mano principal",
+      "zh_CN": "主手",
+      "fr_FR": "Main droite",
+      "de_DE": "Waffenhand"
+     },
+     "type": "WEAPONMAINHAND"
+    }
+   }
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item/37?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "data": {
+    "level": 2,
+    "required_level": 1,
+    "sell_price": 7,
+    "item_subclass": {
+     "name": {
+      "it_IT": "Ascia",
+      "ru_RU": "Топор",
+      "en_GB": "Axe",
+      "zh_TW": "斧",
+      "ko_KR": "도끼",
+      "en_US": "Axe",
+      "es_MX": "Hacha",
+      "pt_BR": "Machado",
+      "es_ES": "Hacha",
+      "zh_CN": "斧",
+      "fr_FR": "Hache",
+      "de_DE": "Axt"
+     },
+     "id": 0
+    },
+    "is_equippable": true,
+    "purchase_quantity": 1,
+    "media": {
+     "id": 37
+    },
+    "item_class": {
+     "name": {
+      "it_IT": "Armi",
+      "ru_RU": "Оружие",
+      "en_GB": "Weapon",
+      "zh_TW": "武器",
+      "ko_KR": "무기",
+      "en_US": "Weapon",
+      "es_MX": "Arma",
+      "pt_BR": "Arma",
+      "es_ES": "Arma",
+      "zh_CN": "武器",
+      "fr_FR": "Arme",
+      "de_DE": "Waffe"
+     },
+     "id": 2
+    },
+    "quality": {
+     "name": {
+      "it_IT": "Comune",
+      "ru_RU": "Обычное",
+      "en_GB": "Common",
+      "zh_TW": "普通",
+      "ko_KR": "일반",
+      "en_US": "Common",
+      "es_MX": "Común",
+      "pt_BR": "Comum",
+      "es_ES": "Común",
+      "zh_CN": "普通",
+      "fr_FR": "Commun",
+      "de_DE": "Verbreitet"
+     },
+     "type": "COMMON"
+    },
+    "max_count": 0,
+    "is_stackable": false,
+    "appearances": [
+     {
+      "id": 63226
+     }
+    ],
+    "name": {
+     "it_IT": "Ascia Consunta",
+     "ru_RU": "Старый топор",
+     "en_GB": "Worn Axe",
+     "zh_TW": "破損的斧頭",
+     "ko_KR": "낡은 도끼",
+     "en_US": "Worn Axe",
+     "es_MX": "Hacha desgastada",
+     "pt_BR": "Machado Usado",
+     "es_ES": "Hacha desgastada",
+     "zh_CN": "破损的斧头",
+     "fr_FR": "Vieille hache",
+     "de_DE": "Abgenutzte Axt"
+    },
+    "purchase_price": 38,
+    "id": 37,
+    "inventory_type": {
+     "name": {
+      "it_IT": "Mano primaria",
+      "ru_RU": "Правая рука",
+      "en_GB": "Main Hand",
+      "zh_TW": "主手",
+      "ko_KR": "주장비",
+      "en_US": "Main Hand",
+      "es_MX": "Mano derecha",
+      "pt_BR": "Mão principal",
+      "es_ES": "Mano principal",
+      "zh_CN": "主手",
+      "fr_FR": "Main droite",
+      "de_DE": "Waffenhand"
+     },
+     "type": "WEAPONMAINHAND"
+    }
+   }
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item/38?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "data": {
+    "level": 1,
+    "required_level": 0,
+    "sell_price": 1,
+    "item_subclass": {
+     "name": {
+      "it_IT": "Varie",
+      "ru_RU": "Разное",
+      "en_GB": "Miscellaneous",
+      "zh_TW": "其他",
+      "ko_KR": "기타",
+      "en_US": "Miscellaneous",
+      "es_MX": "Miscelánea",
+      "pt_BR": "Diversos",
+      "es_ES": "Misceláneo",
+      "zh_CN": "其它",
+      "fr_FR": "Divers",
+      "de_DE": "Verschiedenes"
+     },
+     "id": 0
+    },
+    "is_equippable": true,
+    "purchase_quantity": 1,
+    "media": {
+     "id": 38
+    },
+    "item_class": {
+     "name": {
+      "it_IT": "Armature",
+      "ru_RU": "Доспехи",
+      "en_GB": "Armor",
+      "zh_TW": "護甲",
+      "ko_KR": "방어구",
+      "en_US": "Armor",
+      "es_MX": "Armadura",
+      "pt_BR": "Armadura",
+      "es_ES": "Armadura",
+      "zh_CN": "护甲",
+      "fr_FR": "Armure",
+      "de_DE": "Rüstung"
+     },
+     "id": 4
+    },
+    "quality": {
+     "name": {
+      "it_IT": "Comune",
+      "ru_RU": "Обычное",
+      "en_GB": "Common",
+      "zh_TW": "普通",
+      "ko_KR": "일반",
+      "en_US": "Common",
+      "es_MX": "Común",
+      "pt_BR": "Comum",
+      "es_ES": "Común",
+      "zh_CN": "普通",
+      "fr_FR": "Commun",
+      "de_DE": "Verbreitet"
+     },
+     "type": "COMMON"
+    },
+    "max_count": 0,
+    "is_stackable": false,
+    "appearances": [
+     {
+      "id": 63227
+     }
+    ],
+    "name": {
+     "it_IT": "Camicia da Recluta",
+     "ru_RU": "Рубашка рекрута",
+     "en_GB": "Recruit's Shirt",
+     "zh_TW": "新兵襯衣",
+     "ko_KR": "견습전사용 셔츠",
+     "en_US": "Recruit's Shirt",
+     "es_MX": "Camisa de recluta",
+     "pt_BR": "Camisa do Recruta",
+     "es_ES": "Camisa de recluta",
+     "zh_CN": "新兵衬衣",
+     "fr_FR": "Chemise de recrue",
+     "de_DE": "Rekrutenhemd"
+    },
+    "purchase_price": 1,
+    "id": 38,
+    "inventory_type": {
+     "name": {
+      "it_IT": "Camicia",
+      "ru_RU": "Рубашка",
+      "en_GB": "Shirt",
+      "zh_TW": "襯衣",
+      "ko_KR": "속옷",
+      "en_US": "Shirt",
+      "es_MX": "Camisa",
+      "pt_BR": "Camisa",
+      "es_ES": "Camisola",
+      "zh_CN": "衬衣",
+      "fr_FR": "Chemise",
+      "de_DE": "Hemd"
+     },
+     "type": "BODY"
+    }
+   }
+  }
+ ]
+}

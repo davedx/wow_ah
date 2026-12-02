@@ -18,7 +18,7 @@ def _jobs(cfg) -> dict[str, dict]:
     root = cfg.root
     ah = str(root / ".venv" / "bin" / "ah")
     sched = cfg.raw.get("schedule", {})
-    minute = int(sched.get("collect_minute", 7))
+    minutes = [int(m) for m in sched.get("collect_minutes", [sched.get("collect_minute", 7)])]
     r_hour, r_min = int(sched.get("retention_hour", 4)), int(sched.get("retention_minute", 23))
     env = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "WOW_AH_ROOT": str(root)}
     logs = cfg.log_dir
@@ -28,7 +28,7 @@ def _jobs(cfg) -> dict[str, dict]:
             "ProgramArguments": [ah, "collect"],
             "WorkingDirectory": str(root),
             "EnvironmentVariables": env,
-            "StartCalendarInterval": {"Minute": minute},
+            "StartCalendarInterval": [{"Minute": m} for m in minutes],
             "StandardOutPath": str(logs / "launchd-collect.out.log"),
             "StandardErrorPath": str(logs / "launchd-collect.err.log"),
             "ProcessType": "Background",

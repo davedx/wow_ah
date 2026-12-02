@@ -1,0 +1,17 @@
+{
+ "_links": {
+  "self": {
+   "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/112?namespace=dynamic-forever-eu"
+  }
+ },
+ "id": 112,
+ "name": "Alliance Auction House",
+ "commodities": {
+  "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/112/commodities?namespace=dynamic-forever-eu"
+ },
+ "ruleset": {
+  "href": "https://eu.api.blizzard.com/data/wow/ruleset/1?namespace=dynamic-forever-eu"
+ },
+ "auctions": [],
+ "_probe_note": "truncated to 150 of 0 auctions"
+}

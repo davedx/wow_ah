@@ -1,0 +1,9 @@
+{
+ "_links": {
+  "self": {
+   "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/118/commodities?namespace=dynamic-forever-eu"
+  }
+ },
+ "auctions": [],
+ "_probe_note": "truncated to 150 of 0 auctions"
+}

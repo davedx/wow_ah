@@ -1,11 +1,102 @@
-# WoW: Forever API notes
+# WoW: Forever API notes (observed)
 
-**Status: not yet probed.** No credentials have been supplied yet, so nothing below is verified.
-Run `.venv/bin/ah probe` once `.env` exists; this file will then be rewritten from `docs/probe_report.json`.
+Verified by `ah probe` on **2026-12-02 15:52 UTC**, then the first collector runs. Raw report:
+`docs/probe_report.json` / `docs/probe_report.md`. Samples: `fixtures/probe/` (snapshots truncated to 150
+auctions). Full responses: `data/probe/*.json.gz` (gitignored).
 
-Assumptions the code currently makes (from the brief, all tolerant of variation):
-- OAuth client credentials at `https://oauth.battle.net/token`; API host `https://eu.api.blizzard.com`.
-- Namespaces `dynamic-forever-eu` (auctions) and `static-forever-eu` (items).
-- `/data/wow/ruleset/index` → `{"rulesets": [{"id", "name"}]}`.
-- `/data/wow/ruleset/{id}/auctions/` → `{"auctions": [{"id", "name"}]}` (house index).
-- `/data/wow/ruleset/{id}/auctions/{houseId}` → `{"auctions": [{"id", "item": {"id", ...}, "bid", "buyout", "quantity", "time_left"}]}`.
+## Auth and hosts
+- OAuth client credentials at `https://oauth.battle.net/token` work. API host: `https://eu.api.blizzard.com`.
+- No rate-limit headers are returned (no `x-ratelimit-*`). We assume the standard 100 req/s and 36,000 req/h per client and throttle to 20 req/s.
+- **`If-Modified-Since` works on snapshot endpoints**, returning `304` with an empty body. `Last-Modified` is present on snapshot responses. There is no `ETag` or `Cache-Control`.
+
+## Namespaces
+| namespace | works | notes |
+|---|---|---|
+| `dynamic-forever-eu` | yes | rulesets and auctions |
+| `static-forever-eu` | yes | items, item classes, media, search. Links resolve to a versioned namespace, `static-1.60.1_70399-forever-eu`. |
+| `static-classic1x-eu`, `static-classic-eu` | yes | contain older items that **404 in `static-forever-eu`** (e.g. 1483 Face Smasher, 3199 Battle Slayer) |
+| `static-eu` (retail) | yes | also has old items, but with retail item levels/prices (squished), so **not** used |
+
+The ruleset index lives in the dynamic namespace; it 404s in `static-forever-eu`. There are no realms:
+`/data/wow/realm/index` and `/data/wow/connected-realm/index` both 404 in `dynamic-forever-eu`.
+
+## Rulesets
+`GET /data/wow/ruleset/index` returns ids only, no names:
+`{"rulesets": [{"key": {...}, "id": 1}, {"id": 15}, {"id": 3}, {"id": 2}]}`.
+Names come from `GET /data/wow/ruleset/{id}`: `{"id": 1, "name": "PvP", "auctions": {"href": ".../ruleset/1/auctions/"}, "status": {"type": "UP"}}`.
+
+| id | name |
+|---|---|
+| 1 | PvP |
+| 2 | Normal |
+| 3 | Roleplay |
+| 15 | Roleplay PvP |
+
+These match the brief.
+
+## Auction houses: DIFFERENT FROM THE BRIEF
+- `GET /data/wow/ruleset/{id}/auctions/` returns `{"auctions": [{"key", "name", "id"}, ...]}`. **The trailing slash is not
+  required**: with and without it both return 200 for all four rulesets. The client still retries the other form on any 404.
+- **Every ruleset lists the same 15 houses, and the ruleset in the path is ignored.** `/ruleset/1/auctions/110` and
+  `/ruleset/2/auctions/110` return the same auction list (identical sorted-content hash for most houses; where they
+  differ, it is by 1–2 auctions, from fetch timing). The only difference is `_links`. **House ids are global**, so we fetch each house once
+  per run, via ruleset 1 (`[collector] fetch_via_ruleset`).
+- There are **15 houses, not 3 per ruleset**:
+
+| ids | names | size (2026-12-02) |
+|---|---|---|
+| 110, 111 | Alliance Auction House | ~173k auctions + ~120k commodity listings each |
+| 113, 114 | Horde Auction House | ~185k / ~164k + ~138k / ~119k |
+| 116, 117 | Blackwater Auction House | ~22k + ~31k each |
+| 112, 115, 118 | Alliance / Horde / Blackwater | **always empty** (snapshot has no `auctions` key) |
+| 119, 120, 121 | Alliance / Horde / Blackwater | 25k / 15k / 0.6k |
+| 123, 124, 125 | Alliance / Horde / Blackwater | 19k / 18k / 0.5k (id 122 is absent) |
+
+- **The API does not say which houses form one connected market (A + H + Blackwater) or which ruleset each
+  market is.** Auction ids come from one global counter (no collisions between houses, all in one id range). Comparing
+  commodity prices between houses doesn't cleanly separate them either. `config.toml [houses]` therefore *guesses*
+  from the id layout: groups {110,113,116}, {111,114,117}, {112,115,118}, {119,120,121}, {123,124,125}. **Confirm in-game**
+  (compare a distinctive listing you can see with `ah price` / `ah sql`), then edit the groups and their `ruleset` labels.
+  Plausibly the two large groups are PvP and Normal and the two small ones Roleplay and Roleplay PvP, but that is unverified.
+
+## Snapshot endpoints
+`GET /data/wow/ruleset/{id}/auctions/{house}`: gear and other **non-stackable** items.
+```json
+{"_links": {...}, "id": 110, "name": "Alliance Auction House",
+ "commodities": {"href": ".../auctions/110/commodities"}, "ruleset": {"href": ".../ruleset/1"},
+ "auctions": [{"id": 388478630, "item": {"id": 1483, "context": 1, "modifiers": [{"type": 28, "value": 5249}],
+               "bonus_lists": [12723]}, "buyout": 44998, "bid": 30000, "quantity": 1, "time_left": "LONG"}]}
+```
+- `quantity` is always 1 in this feed. `buyout` is copper. `bid` appears on under 1% of auctions, and about 30 per house have no buyout.
+- `item` may carry `context`, `modifiers` (only type 28 seen) and `bonus_lists`, retail-style. These are kept in Parquet
+  `item_extra`. Prices are aggregated per `item_id` only.
+- Empty houses omit the `auctions` key entirely.
+
+`GET /data/wow/ruleset/{id}/auctions/{house}/commodities`: **a separate feed, and it is where all stackables live**
+(herbs, ore, cloth, consumables …). It has zero item overlap with the main feed and its own auction ids.
+```json
+{"_links": {...}, "auctions": [{"id": 383860963, "item": {"id": 11083}, "quantity": 13, "unit_price": 539, "time_left": "LONG"}]}
+```
+- Per-unit `unit_price` (copper), no `bid`, no `buyout`.
+- The retail-style `/data/wow/auctions/commodities` 404s.
+
+Both feeds:
+- `time_left` ∈ SHORT / MEDIUM / LONG / VERY_LONG. LONG dominates (about 65%).
+- Item ids include modern ones (e.g. 277499 "Scroll of Greater Cryoblast", 248691).
+- Sizes: 17–19 MB JSON for the large houses' main feed and 10–12 MB for their commodities. A full sweep of 30 requests takes about 20 s.
+- `Last-Modified` at the probe was 15:17:36–15:18:06 UTC for all houses. Houses are published within a minute of each other, roughly hourly.
+  The collector polls every 15 minutes (cheap 304s) so publication-time drift doesn't cost snapshots.
+
+## Items (static namespace)
+- `GET /data/wow/item/{id}?namespace=static-forever-eu&locale=en_GB` returns the retail item shape: `name`, `quality.type`, `level`,
+  `required_level`, `item_class{id,name}`, `item_subclass{id,name}`, `inventory_type.type`, `purchase_price`,
+  `sell_price` (copper), `is_stackable`, `max_count`. Black Lotus: level 60, sell 1000c.
+- Many classic-era items 404 here. The collector falls back to `static-classic1x-eu`, then `static-classic-eu`, and records
+  `items.source_ns`. **Vendor prices from a fallback namespace are unverified** for Forever; `vendor-flips` labels them.
+- `GET /data/wow/search/item?orderby=id&_pageSize=N` works but `resultCountCapped: true`. It isn't needed: about 8k items
+  load one by one in a few minutes on the first run, then only new items each hour.
+
+## Quirks handled by the client
+- A 404 triggers one retry with the trailing slash toggled; the working form is remembered.
+- 429/5xx and transport errors: exponential backoff with jitter, honouring `Retry-After`. 401: token refresh, then retry.
+- Unknown auction or item keys are preserved as JSON (`extra`, `item_extra`), so additions to the API aren't lost.

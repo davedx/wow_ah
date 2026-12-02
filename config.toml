@@ -5,19 +5,24 @@ oauth_url = "https://oauth.battle.net/token"
 host = "https://eu.api.blizzard.com"
 namespace_dynamic = "dynamic-forever-eu"
 namespace_static = "static-forever-eu"
+# Older items (e.g. most classic gear) 404 in static-forever-eu but exist in the classic static namespaces.
+namespace_static_fallbacks = ["static-classic1x-eu", "static-classic-eu"]
 locale = "en_GB"
 # Blizzard allows 100 req/s and 36,000 req/h per client. We stay far below.
-max_requests_per_second = 10
+max_requests_per_second = 20
 timeout_seconds = 180
 max_retries = 5
 backoff_base_seconds = 2.0
 backoff_max_seconds = 120.0
 
 [collector]
-# Empty list = every ruleset found in /data/wow/ruleset/index.
-rulesets = []
+# Each house has two feeds: "auctions" (gear and other non-stackables) and "commodities" (stackables).
+kinds = ["auctions", "commodities"]
+# The API ignores the ruleset in /data/wow/ruleset/{id}/auctions/{house}: house ids are global and every
+# ruleset lists the same 15 houses. We fetch each house once, through this ruleset id.
+fetch_via_ruleset = 1
 # Concurrent item-metadata fetches (auction snapshots are fetched one at a time).
-item_fetch_workers = 4
+item_fetch_workers = 8
 
 [retention]
 # Raw Parquet snapshots and aggregate rows older than this are deleted by `ah retention`.
@@ -47,8 +52,10 @@ deal_discount = 0.25
 movers_min_listings = 5
 
 [schedule]
-# launchd: collector runs every hour at this minute; retention daily at hour:minute (local time).
-collect_minute = 7
+# launchd: collector runs at these minutes past every hour; retention daily at hour:minute (local time).
+# Polled every 15 minutes: If-Modified-Since makes unchanged polls a cheap 304, and snapshots are published
+# at roughly :17 past the hour, so polling catches each new snapshot within 15 minutes. Use [7] for once an hour.
+collect_minutes = [2, 17, 32, 47]
 retention_hour = 4
 retention_minute = 23
 
@@ -56,3 +63,17 @@ retention_minute = 23
 # Minimum minutes left guaranteed by each time-left bucket, used to tell sales from expiries.
 # Conservative: an auction last seen as VERY_LONG has at least 8h left in every WoW version.
 bucket_min_minutes = { SHORT = 0, MEDIUM = 30, LONG = 120, VERY_LONG = 480 }
+
+[houses]
+# Which Alliance / Horde / Blackwater houses form one connected market, and which ruleset each market is,
+# is NOT exposed by the API (see docs/API_NOTES.md). This grouping is a guess from the house-id layout
+# (110-112 Alliance, 113-115 Horde, 116-118 Blackwater, then 119-121 and 123-125 as A/H/B triples).
+# !!! CONFIRM IN-GAME !!! and edit freely; analysis re-reads this on every run, so no data migration is needed.
+# `ruleset` is a free-text label; set it once you know (e.g. "PvP").
+groups = [
+  { id = 1, houses = [110, 113, 116], ruleset = "unknown (large)" },
+  { id = 2, houses = [111, 114, 117], ruleset = "unknown (large)" },
+  { id = 3, houses = [112, 115, 118], ruleset = "unknown (empty)" },
+  { id = 4, houses = [119, 120, 121], ruleset = "unknown (small)" },
+  { id = 5, houses = [123, 124, 125], ruleset = "unknown (small)" },
+]

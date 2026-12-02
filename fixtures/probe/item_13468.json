@@ -1,0 +1,93 @@
+{
+ "_links": {
+  "self": {
+   "href": "https://eu.api.blizzard.com/data/wow/item/13468?namespace=static-1.60.1_70399-forever-eu"
+  }
+ },
+ "id": 13468,
+ "name": "Black Lotus",
+ "quality": {
+  "type": "UNCOMMON",
+  "name": "Uncommon"
+ },
+ "level": 60,
+ "required_level": 0,
+ "media": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/media/item/13468?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "id": 13468
+ },
+ "item_class": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/item-class/7?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "name": "Trade Goods",
+  "id": 7
+ },
+ "item_subclass": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/item-class/7/item-subclass/9?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "name": "Herb",
+  "id": 9
+ },
+ "inventory_type": {
+  "type": "NON_EQUIP",
+  "name": "Non-equippable"
+ },
+ "purchase_price": 4000,
+ "sell_price": 1000,
+ "max_count": 0,
+ "is_equippable": false,
+ "is_stackable": true,
+ "preview_item": {
+  "item": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item/13468?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "id": 13468
+  },
+  "quality": {
+   "type": "UNCOMMON",
+   "name": "Uncommon"
+  },
+  "name": "Black Lotus",
+  "media": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/media/item/13468?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "id": 13468
+  },
+  "item_class": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/7?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Trade Goods",
+   "id": 7
+  },
+  "item_subclass": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/7/item-subclass/9?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Herb",
+   "id": 9
+  },
+  "inventory_type": {
+   "type": "NON_EQUIP",
+   "name": "Non-equippable"
+  },
+  "sell_price": {
+   "value": 1000,
+   "display_strings": {
+    "header": "Sell Price:",
+    "gold": "0",
+    "silver": "10",
+    "copper": "0"
+   }
+  },
+  "is_subclass_hidden": true,
+  "crafting_reagent": "Crafting Reagent"
+ },
+ "purchase_quantity": 1
+}

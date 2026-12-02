@@ -1,0 +1,114 @@
+{
+ "_links": {
+  "self": {
+   "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/?namespace=dynamic-forever-eu"
+  }
+ },
+ "auctions": [
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/110?namespace=dynamic-forever-eu"
+   },
+   "name": "Alliance Auction House",
+   "id": 110
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/111?namespace=dynamic-forever-eu"
+   },
+   "name": "Alliance Auction House",
+   "id": 111
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/112?namespace=dynamic-forever-eu"
+   },
+   "name": "Alliance Auction House",
+   "id": 112
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/113?namespace=dynamic-forever-eu"
+   },
+   "name": "Horde Auction House",
+   "id": 113
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/114?namespace=dynamic-forever-eu"
+   },
+   "name": "Horde Auction House",
+   "id": 114
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/115?namespace=dynamic-forever-eu"
+   },
+   "name": "Horde Auction House",
+   "id": 115
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/116?namespace=dynamic-forever-eu"
+   },
+   "name": "Blackwater Auction House",
+   "id": 116
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/117?namespace=dynamic-forever-eu"
+   },
+   "name": "Blackwater Auction House",
+   "id": 117
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/118?namespace=dynamic-forever-eu"
+   },
+   "name": "Blackwater Auction House",
+   "id": 118
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/119?namespace=dynamic-forever-eu"
+   },
+   "name": "Alliance Auction House",
+   "id": 119
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/120?namespace=dynamic-forever-eu"
+   },
+   "name": "Horde Auction House",
+   "id": 120
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/121?namespace=dynamic-forever-eu"
+   },
+   "name": "Blackwater Auction House",
+   "id": 121
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/123?namespace=dynamic-forever-eu"
+   },
+   "name": "Alliance Auction House",
+   "id": 123
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/124?namespace=dynamic-forever-eu"
+   },
+   "name": "Horde Auction House",
+   "id": 124
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/ruleset/1/auctions/125?namespace=dynamic-forever-eu"
+   },
+   "name": "Blackwater Auction House",
+   "id": 125
+  }
+ ]
+}

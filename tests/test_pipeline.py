@@ -11,31 +11,50 @@ from wow_ah.health import health
 def test_collector_runs(simulated):
     res = simulated["results"]
     assert all(r["status"] == "ok" for r in res)
-    assert res[0]["new"] == 3
+    # 3 live houses x 2 feeds + the empty house's 2 feeds on the first run
+    assert res[0]["new"] == 8
+    # afterwards the empty house's two feeds are deduplicated by content hash every run
+    # (a quiet live feed can occasionally be unchanged too)
+    assert all(r["new"] + r["unchanged"] == 8 and r["unchanged"] >= 2 for r in res[1:])
     con = sqlite3.connect(simulated["cfg"].db_path)
-    assert con.execute("SELECT count(*) FROM snapshots").fetchone()[0] == 3 * len(res)
-    assert con.execute("SELECT count(*) FROM items WHERE status='ok'").fetchone()[0] >= 6
+    assert con.execute("SELECT count(*) FROM snapshots").fetchone()[0] == sum(r["new"] for r in res)
+    assert con.execute("SELECT count(*) FROM items WHERE status='ok'").fetchone()[0] == 8
+    # classic-only item came from the fallback namespace
+    assert con.execute("SELECT source_ns FROM items WHERE item_id=1483").fetchone()[0] == "static-classic1x-eu"
     assert con.execute("SELECT count(DISTINCT faction) FROM houses").fetchone()[0] == 3
+    assert dict(con.execute("SELECT ruleset_id, name FROM rulesets").fetchall())[15] == "Roleplay PvP"
+    assert con.execute("SELECT group_id FROM houses WHERE house_id=113").fetchone()[0] == 1
+    # each house was fetched once per run, not once per ruleset
+    calls = simulated["client"].calls
+    assert sum(c == "/data/wow/ruleset/1/auctions/110" for c in calls) == len(res)
+    assert not any(c.startswith("/data/wow/ruleset/2/auctions/110") for c in calls)
+    # stackables live in the commodities feed, gear in the auctions feed
+    kinds = dict(con.execute(
+        "SELECT st.item_id, sn.kind FROM item_stats st JOIN snapshots sn USING (snapshot_id) GROUP BY 1, 2").fetchall())
+    assert kinds[13468] == "commodities" and kinds[1483] == "auctions"
 
 
 def test_dedup_not_modified_and_hash(simulated):
     col = simulated["collector"]
     col.run()  # picks up the market's last step
-    r = col.run()  # nothing changed since -> 304 for every house
-    assert r["not_modified"] == 3 and r["new"] == 0
+    r = col.run()  # nothing changed since -> 304 for every house and feed
+    assert r["not_modified"] == 8 and r["new"] == 0
     # same content with a different Last-Modified is still deduplicated by content hash
     m = simulated["market"]
-    body = m.body(2)
-    status, _ = store_snapshot(col.con, simulated["cfg"].data_dir, 1, 2, "auctions", body,
+    body = m.body(113, "commodities")
+    status, _ = store_snapshot(col.con, simulated["cfg"].data_dir, 113, "commodities", body,
                                last_modified="Wed, 01 Jan 2031 00:00:00 GMT", fetched_at=0)
     assert status == "unchanged"
 
 
 def test_health(simulated):
     h = health(dbm.connect(simulated["cfg"].db_path))
-    assert len(h["houses"]) == 3
+    assert len(h["houses"]) == 8  # 4 houses x 2 feeds
     for x in h["houses"]:
-        assert x["snapshots_total"] > 100
+        if x["house_id"] == 112:
+            assert x["empty"] and x["gaps"] == []
+        else:
+            assert x["snapshots_total"] > 100 and not x["empty"]
 
 
 def test_analysis_commands(simulated):
@@ -66,6 +85,7 @@ def test_analysis_commands(simulated):
     arb = an.arbitrage(con, cfg, include_thin=True)
     assert arb, "Alliance->Horde gap should exist in the simulator"
     top = [r for r in arb if r["buy_house"].startswith("Alliance") and r["sell_house"].startswith("Horde")]
+    assert all(r["grp"] == 1 for r in arb)
     assert top and all(r["route"] == "via Blackwater" for r in top)
     assert all(r["profit_per_unit_g"] > 0 for r in arb)
 
@@ -86,6 +106,7 @@ def test_analysis_commands(simulated):
 
 def test_raw_parquet_view(simulated):
     con = an.connect(simulated["cfg"])
-    n = con.execute("SELECT count(DISTINCT ts) FROM raw_auctions WHERE house_id = 2").fetchone()[0]
+    n = con.execute("SELECT count(DISTINCT ts) FROM raw_auctions WHERE house_id = 113 AND kind = 'commodities'").fetchone()[0]
     assert n > 100
+    assert con.execute("SELECT count(DISTINCT kind) FROM latest_auctions").fetchone()[0] == 2
     assert con.execute("SELECT count(*) FROM latest_auctions").fetchone()[0] > 0

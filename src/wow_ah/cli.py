@@ -79,7 +79,8 @@ def setup_logging(cfg, name: str, verbose: bool = False) -> None:
     fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root.addHandler(fh)
     sh = logging.StreamHandler(sys.stderr)
-    sh.setLevel(logging.INFO if verbose else logging.WARNING)
+    # Under launchd stderr is a file that is never rotated: keep it to warnings; the full log is logs/<name>.log.
+    sh.setLevel(logging.INFO if verbose and sys.stderr.isatty() else logging.WARNING)
     sh.setFormatter(logging.Formatter("%(levelname)s %(message)s"))
     root.addHandler(sh)
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -121,17 +122,19 @@ def cmd_health(cfg, args):
     rows = []
     for x in h["houses"]:
         rows.append({
-            "ruleset": f"{x['ruleset_id']} {x['ruleset'] or ''}".strip(), "house": f"{x['house_id']} {x['house'] or ''}",
+            "grp": x["group_id"], "house": f"{x['house_id']} {x['house'] or ''}", "kind": x["kind"],
+            "auctions": x["auctions_now"],
             "last_ok_fetch": _ago(x["last_ok_fetch_min_ago"]), "last_new_snap": _ago(x["last_new_snapshot_min_ago"]),
             f"snaps_{args.hours}h": x[f"snapshots_{args.hours}h"], "snaps_total": x["snapshots_total"],
-            "gaps": ", ".join(f"{g['hours']}h" + ("(ongoing)" if g["to"] is None else "") for g in x["gaps"]) or "none",
+            "gaps": ("empty house" if x["empty"] else
+                     ", ".join(f"{g['hours']}h" + ("(ongoing)" if g["to"] is None else "") for g in x["gaps"]) or "none"),
             "last_error": (f"{_ago(x['last_error']['min_ago'])}: {x['last_error']['error']}" if x["last_error"] else "-"),
         })
     print_table(rows, "Houses")
     print_table([{k: (v if k not in ("started_at", "finished_at") else _ts(v)) for k, v in r.items()}
                  for r in h["recent_runs"]], "Recent runs")
-    print(f"\nitems cached: {h['items_cached']} (not in API: {h['items_missing_in_api']}), "
-          f"seen without metadata: {h['items_without_metadata']}")
+    print(f"\nitems cached: {h['items_cached']} (not in any namespace: {h['items_missing_in_api']}, from classic "
+          f"fallback namespaces: {h['items_from_fallback_namespace']}), seen without metadata: {h['items_without_metadata']}")
     for k, v in h["launchd"].items():
         print(f"launchd {k}: {v}")
 
@@ -170,7 +173,7 @@ def cmd_price(cfg, args):
     an, con = _acon(cfg)
     found = _pick_item(an, con, args.item)
     ids = [i for i, _ in found[: args.max_matches]]
-    rows = an.price(con, ids)
+    rows = an.price(con, ids, args.group)
     notes = [_fees_note(cfg), "min/p10/median = current snapshot; med7/med30 = median of hourly p10 over 7/30 days; "
              "n_snap = snapshots behind each median; sold = estimated units (see DECISIONS.md)."]
     if len(found) > 1:
@@ -182,15 +185,15 @@ def cmd_seasonality(cfg, args):
     an, con = _acon(cfg)
     found = _pick_item(an, con, args.item)
     iid, name = found[0]
-    res = an.seasonality(con, iid, args.ruleset, args.house)
+    res = an.seasonality(con, iid, args.group, args.house)
     fr = an.freshness(con)
     notes = ["price_index = avg of (snapshot p10 / item's overall median p10); <1 means cheaper than usual at that time.",
              f"times are {cfg.analysis.get('timezone')}; n_days = distinct days behind each bucket."]
     if (fr.get("history_days") or 0) < 14:
         notes.insert(0, f"SEASONALITY IS THIN: only {fr.get('history_days')} days of data; hour-of-day needs ~7+ days "
                         "and weekday patterns ~3+ weeks to be meaningful.")
-    if not args.house and not args.ruleset:
-        notes.append("aggregated over all houses; use --ruleset/--house to narrow.")
+    if not args.house and not args.group:
+        notes.append("aggregated over all houses; use --group/--house to narrow.")
     emit(args, {"freshness": fr, "item": {"id": iid, "name": name}, **res, "notes": notes},
          [(f"{name or iid}: by hour of day", res["by_hour"]), (f"{name or iid}: by weekday", res["by_weekday"])], notes)
 
@@ -201,8 +204,8 @@ def _simple(fn_name, note):
         kw = {"limit": args.limit}
         if hasattr(args, "include_thin"):
             kw["include_thin"] = args.include_thin
-        if getattr(args, "ruleset", None) is not None:
-            kw["ruleset_id"] = args.ruleset
+        if getattr(args, "group", None) is not None:
+            kw["group_id"] = args.group
         rows = getattr(an, fn_name)(con, cfg, **kw)
         g = cfg.analysis
         guards = (f"noise guards: >= {g['min_sales_7d']} est. sales in 7d, >= {g['min_snapshots']} snapshots, "
@@ -214,10 +217,12 @@ def _simple(fn_name, note):
 
 cmd_deals = _simple("deals", "listings at least deal_discount under the 7d market price (median hourly p10); "
                     "profit_after_fees_g assumes resale at that price, capped at 7d sales volume.")
-cmd_arbitrage = _simple("arbitrage", "buy on buy_house now, sell on sell_house at min(7d market, current lowest). "
-                        "Alliance<->Horde moves go through Blackwater and pay its cut on the buy price; you need a "
-                        "character on each side.")
-cmd_vendor = _simple("vendor_flips", "buyout below vendor sell price: buy and sell to any vendor; no AH cut applies.")
+cmd_arbitrage = _simple("arbitrage", "buy on buy_house now, sell on sell_house (same market group) at min(7d market, "
+                        "current lowest). Alliance<->Horde moves go through Blackwater and pay its cut on the buy price; "
+                        "you need a character on each side. Groups come from config.toml [houses] (UNVERIFIED guess).")
+cmd_vendor = _simple("vendor_flips", "buyout below vendor sell price: buy and sell to any vendor; no AH cut applies. "
+                     "vendor_price_source UNVERIFIED = price from a classic namespace (item missing in Forever's); "
+                     "check the vendor price in-game first.")
 cmd_movers = _simple("movers", "median p10 over the last 24h vs the 7 days before. 'thin' rows are low-volume.")
 cmd_volatile = _simple("volatile", "typical daily low/high of hourly p10 (days with >=12 snapshots); hours are local time.")
 
@@ -257,14 +262,15 @@ def main(argv=None) -> None:
     sp.add_argument("--vacuum", action="store_true")
     sp = add("price", cmd_price, "current and historical price of an item per house")
     sp.add_argument("item")
+    sp.add_argument("--group", type=int, help="market group id (config.toml [houses])")
     sp.add_argument("--max-matches", type=int, default=3)
     sp = add("seasonality", cmd_seasonality, "price and sales by local hour and weekday")
     sp.add_argument("item")
-    sp.add_argument("--ruleset", type=int)
+    sp.add_argument("--group", type=int, help="market group id (config.toml [houses])")
     sp.add_argument("--house", type=int)
     for name, fn, h, thin in (
         ("deals", cmd_deals, "listings well under their recent market price", True),
-        ("arbitrage", cmd_arbitrage, "cross-house price gaps on the same ruleset, after fees", True),
+        ("arbitrage", cmd_arbitrage, "cross-house price gaps within a market group, after fees", True),
         ("vendor-flips", cmd_vendor, "listings priced under vendor sell value", False),
         ("movers", cmd_movers, "biggest price changes (24h vs prior 7d)", True),
         ("volatile", cmd_volatile, "items with big intraday swings and real volume", True),
@@ -273,8 +279,7 @@ def main(argv=None) -> None:
         sp.add_argument("--limit", type=int, default=25)
         if thin:
             sp.add_argument("--include-thin", action="store_true", help="disable noise guards")
-        if name == "arbitrage":
-            sp.add_argument("--ruleset", type=int)
+        sp.add_argument("--group", type=int, help="market group id (config.toml [houses])")
     sp = add("sql", cmd_sql, "run a DuckDB query against the analysis views")
     sp.add_argument("query")
     sp = add("launchd", cmd_launchd, "install/uninstall/status of the hourly launchd jobs")

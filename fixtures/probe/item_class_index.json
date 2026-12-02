@@ -1,0 +1,100 @@
+{
+ "_links": {
+  "self": {
+   "href": "https://eu.api.blizzard.com/data/wow/item-class/?namespace=static-1.60.1_70399-forever-eu"
+  }
+ },
+ "item_classes": [
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/0?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Consumable",
+   "id": 0
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/1?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Container",
+   "id": 1
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/2?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Weapon",
+   "id": 2
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/4?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Armor",
+   "id": 4
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/5?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Reagent",
+   "id": 5
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/6?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Projectile",
+   "id": 6
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/7?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Trade Goods",
+   "id": 7
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/9?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Recipe",
+   "id": 9
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/11?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Quiver",
+   "id": 11
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/12?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Quest",
+   "id": 12
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/13?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Key",
+   "id": 13
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/15?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "Miscellaneous",
+   "id": 15
+  },
+  {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/18?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": "WoW Token",
+   "id": 18
+  }
+ ]
+}

@@ -1,0 +1,288 @@
+{
+ "_links": {
+  "self": {
+   "href": "https://eu.api.blizzard.com/data/wow/item/13468?namespace=static-1.60.1_70399-forever-eu"
+  }
+ },
+ "id": 13468,
+ "name": {
+  "en_US": "Black Lotus",
+  "es_MX": "Loto negro",
+  "pt_BR": "Lótus Preto",
+  "de_DE": "Schwarzer Lotus",
+  "en_GB": "Black Lotus",
+  "es_ES": "Loto negro",
+  "fr_FR": "Lotus noir",
+  "it_IT": "Fiore di Loto Nero",
+  "ru_RU": "Черный лотос",
+  "ko_KR": "검은 연꽃",
+  "zh_TW": "黑蓮花",
+  "zh_CN": "黑莲花"
+ },
+ "quality": {
+  "type": "UNCOMMON",
+  "name": {
+   "en_US": "Uncommon",
+   "es_MX": "Inusual",
+   "pt_BR": "Incomum",
+   "de_DE": "Selten",
+   "en_GB": "Uncommon",
+   "es_ES": "No común",
+   "fr_FR": "Inhabituel",
+   "it_IT": "Pregiato",
+   "ru_RU": "Необычное",
+   "ko_KR": "고급",
+   "zh_TW": "優秀",
+   "zh_CN": "优秀"
+  }
+ },
+ "level": 60,
+ "required_level": 0,
+ "media": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/media/item/13468?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "id": 13468
+ },
+ "item_class": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/item-class/7?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "name": {
+   "en_US": "Trade Goods",
+   "es_MX": "Objeto comerciable",
+   "pt_BR": "Mercadorias",
+   "de_DE": "Handwerkswaren",
+   "en_GB": "Trade Goods",
+   "es_ES": "Objeto comerciable",
+   "fr_FR": "Artisanat",
+   "it_IT": "Beni commerciali",
+   "ru_RU": "Хозяйственные товары",
+   "ko_KR": "직업 용품",
+   "zh_TW": "商品",
+   "zh_CN": "商品"
+  },
+  "id": 7
+ },
+ "item_subclass": {
+  "key": {
+   "href": "https://eu.api.blizzard.com/data/wow/item-class/7/item-subclass/9?namespace=static-1.60.1_70399-forever-eu"
+  },
+  "name": {
+   "en_US": "Herb",
+   "es_MX": "Hierbas",
+   "pt_BR": "Planta",
+   "de_DE": "Kräuter",
+   "en_GB": "Herb",
+   "es_ES": "Hierbas",
+   "fr_FR": "Herbes",
+   "it_IT": "Erbe",
+   "ru_RU": "Трава",
+   "ko_KR": "약초",
+   "zh_TW": "草藥",
+   "zh_CN": "草药"
+  },
+  "id": 9
+ },
+ "inventory_type": {
+  "type": "NON_EQUIP",
+  "name": {
+   "en_US": "Non-equippable",
+   "es_MX": "No equipable",
+   "pt_BR": "Não equipável",
+   "de_DE": "Nicht anlegbar",
+   "en_GB": "Non-equippable",
+   "es_ES": "No se puede equipar",
+   "fr_FR": "Objet hors équipement",
+   "it_IT": "Non equipaggiabile",
+   "ru_RU": "Неэкипируемое",
+   "ko_KR": "착용 불가",
+   "zh_TW": "無法裝備",
+   "zh_CN": "无法装备"
+  }
+ },
+ "purchase_price": 4000,
+ "sell_price": 1000,
+ "max_count": 0,
+ "is_equippable": false,
+ "is_stackable": true,
+ "preview_item": {
+  "item": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item/13468?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "id": 13468
+  },
+  "quality": {
+   "type": "UNCOMMON",
+   "name": {
+    "en_US": "Uncommon",
+    "es_MX": "Inusual",
+    "pt_BR": "Incomum",
+    "de_DE": "Selten",
+    "en_GB": "Uncommon",
+    "es_ES": "No común",
+    "fr_FR": "Inhabituel",
+    "it_IT": "Pregiato",
+    "ru_RU": "Необычное",
+    "ko_KR": "고급",
+    "zh_TW": "優秀",
+    "zh_CN": "优秀"
+   }
+  },
+  "name": {
+   "en_US": "Black Lotus",
+   "es_MX": "Loto negro",
+   "pt_BR": "Lótus Preto",
+   "de_DE": "Schwarzer Lotus",
+   "en_GB": "Black Lotus",
+   "es_ES": "Loto negro",
+   "fr_FR": "Lotus noir",
+   "it_IT": "Fiore di Loto Nero",
+   "ru_RU": "Черный лотос",
+   "ko_KR": "검은 연꽃",
+   "zh_TW": "黑蓮花",
+   "zh_CN": "黑莲花"
+  },
+  "media": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/media/item/13468?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "id": 13468
+  },
+  "item_class": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/7?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": {
+    "en_US": "Trade Goods",
+    "es_MX": "Objeto comerciable",
+    "pt_BR": "Mercadorias",
+    "de_DE": "Handwerkswaren",
+    "en_GB": "Trade Goods",
+    "es_ES": "Objeto comerciable",
+    "fr_FR": "Artisanat",
+    "it_IT": "Beni commerciali",
+    "ru_RU": "Хозяйственные товары",
+    "ko_KR": "직업 용품",
+    "zh_TW": "商品",
+    "zh_CN": "商品"
+   },
+   "id": 7
+  },
+  "item_subclass": {
+   "key": {
+    "href": "https://eu.api.blizzard.com/data/wow/item-class/7/item-subclass/9?namespace=static-1.60.1_70399-forever-eu"
+   },
+   "name": {
+    "en_US": "Herb",
+    "es_MX": "Hierbas",
+    "pt_BR": "Planta",
+    "de_DE": "Kräuter",
+    "en_GB": "Herb",
+    "es_ES": "Hierbas",
+    "fr_FR": "Herbes",
+    "it_IT": "Erbe",
+    "ru_RU": "Трава",
+    "ko_KR": "약초",
+    "zh_TW": "草藥",
+    "zh_CN": "草药"
+   },
+   "id": 9
+  },
+  "inventory_type": {
+   "type": "NON_EQUIP",
+   "name": {
+    "en_US": "Non-equippable",
+    "es_MX": "No equipable",
+    "pt_BR": "Não equipável",
+    "de_DE": "Nicht anlegbar",
+    "en_GB": "Non-equippable",
+    "es_ES": "No se puede equipar",
+    "fr_FR": "Objet hors équipement",
+    "it_IT": "Non equipaggiabile",
+    "ru_RU": "Неэкипируемое",
+    "ko_KR": "착용 불가",
+    "zh_TW": "無法裝備",
+    "zh_CN": "无法装备"
+   }
+  },
+  "sell_price": {
+   "value": 1000,
+   "display_strings": {
+    "header": {
+     "en_US": "Sell Price:",
+     "es_MX": "Precio de venta:",
+     "pt_BR": "Preço de Venda:",
+     "de_DE": "Verkaufspreis:",
+     "en_GB": "Sell Price:",
+     "es_ES": "Precio de venta:",
+     "fr_FR": "Prix de vente :",
+     "it_IT": "Prezzo di vendita:",
+     "ru_RU": "Цена продажи:",
+     "ko_KR": "판매 가격:",
+     "zh_TW": "售價:",
+     "zh_CN": "卖价:"
+    },
+    "gold": {
+     "en_US": "0",
+     "es_MX": "0",
+     "pt_BR": "0",
+     "de_DE": "0",
+     "en_GB": "0",
+     "es_ES": "0",
+     "fr_FR": "0",
+     "it_IT": "0",
+     "ru_RU": "0",
+     "ko_KR": "0",
+     "zh_TW": "0",
+     "zh_CN": "0"
+    },
+    "silver": {
+     "en_US": "10",
+     "es_MX": "10",
+     "pt_BR": "10",
+     "de_DE": "10",
+     "en_GB": "10",
+     "es_ES": "10",
+     "fr_FR": "10",
+     "it_IT": "10",
+     "ru_RU": "10",
+     "ko_KR": "10",
+     "zh_TW": "10",
+     "zh_CN": "10"
+    },
+    "copper": {
+     "en_US": "0",
+     "es_MX": "0",
+     "pt_BR": "0",
+     "de_DE": "0",
+     "en_GB": "0",
+     "es_ES": "0",
+     "fr_FR": "0",
+     "it_IT": "0",
+     "ru_RU": "0",
+     "ko_KR": "0",
+     "zh_TW": "0",
+     "zh_CN": "0"
+    }
+   }
+  },
+  "is_subclass_hidden": true,
+  "crafting_reagent": {
+   "en_US": "Crafting Reagent",
+   "es_MX": "Componente de creación",
+   "pt_BR": "Reagente de criação",
+   "de_DE": "Handwerksmaterial",
+   "en_GB": "Crafting Reagent",
+   "es_ES": "Componente de profesión",
+   "fr_FR": "Composant d’artisanat",
+   "it_IT": "Reagente d'artigianato",
+   "ru_RU": "Используется для ремесел",
+   "ko_KR": "제작 재료",
+   "zh_TW": "製造材料",
+   "zh_CN": "制造材料"
+  }
+ },
+ "purchase_quantity": 1
+}

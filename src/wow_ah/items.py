@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 COLUMNS = [
     "item_id", "name", "quality", "class_id", "class_name", "subclass_id", "subclass_name",
     "inventory_type", "item_level", "required_level", "sell_price", "purchase_price",
-    "is_stackable", "max_count", "status", "fetched_at",
+    "is_stackable", "max_count", "status", "source_ns", "fetched_at",
 ]
 
 
@@ -25,7 +25,7 @@ def _loc(v, locale: str):
     return v
 
 
-def parse_item(d: dict, locale: str = "en_GB") -> dict:
+def parse_item(d: dict, locale: str = "en_GB", source_ns: str | None = None) -> dict:
     q = d.get("quality") or {}
     ic = d.get("item_class") or {}
     isc = d.get("item_subclass") or {}
@@ -47,6 +47,7 @@ def parse_item(d: dict, locale: str = "en_GB") -> dict:
         "is_stackable": None if stack is None else int(bool(stack)),
         "max_count": d.get("max_count"),
         "status": "ok",
+        "source_ns": source_ns,
         "fetched_at": int(time.time()),
     }
 
@@ -77,24 +78,28 @@ def missing_item_ids(con: sqlite3.Connection, retry_missing_after_s: int = 7 * 8
 
 
 def fetch_items(client: BnetClient, cfg, item_ids: list[int]) -> list[dict]:
-    ns = cfg.api["namespace_static"]
+    """Fetch item metadata, trying static-forever-eu first, then the configured fallback namespaces
+    (many older items 404 in the Forever namespace but exist in the classic ones)."""
+    namespaces = [cfg.api["namespace_static"], *cfg.api.get("namespace_static_fallbacks", [])]
     locale = cfg.api.get("locale", "en_GB")
 
     def one(iid: int) -> dict | None:
-        try:
-            r = client.get(f"/data/wow/item/{iid}", ns, locale=locale, toggle_slash_on_404=False)
-        except ApiError as e:
-            log.warning("item %s: %s", iid, e)
-            return None
-        if r.status == 404:
-            return {"item_id": iid, "status": "missing", "fetched_at": int(time.time())}
-        if r.status != 200:
-            return None
-        try:
-            return parse_item(r.json(), locale)
-        except Exception as e:  # noqa: BLE001 - keep going on odd items
-            log.warning("item %s parse error: %s", iid, e)
-            return None
+        for ns in namespaces:
+            try:
+                r = client.get(f"/data/wow/item/{iid}", ns, locale=locale, toggle_slash_on_404=False)
+            except ApiError as e:
+                log.warning("item %s (%s): %s", iid, ns, e)
+                return None
+            if r.status == 404:
+                continue
+            if r.status != 200:
+                return None
+            try:
+                return parse_item(r.json(), locale, ns)
+            except Exception as e:  # noqa: BLE001 - keep going on odd items
+                log.warning("item %s parse error: %s", iid, e)
+                return None
+        return {"item_id": iid, "status": "missing", "fetched_at": int(time.time())}
 
     workers = int(cfg.collector.get("item_fetch_workers", 4))
     with ThreadPoolExecutor(max_workers=workers) as ex:

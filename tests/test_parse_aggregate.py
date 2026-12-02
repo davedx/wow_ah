@@ -55,6 +55,20 @@ def test_aggregate():
     assert a[11]["min_buyout"] == 999
 
 
+def test_real_shapes():
+    """Shapes observed by the probe: buyout totals in the auctions feed, unit_price in commodities."""
+    a = json.loads((FIX / "probe" / "snapshot_1_110.json").read_text())["auctions"]
+    c = json.loads((FIX / "probe" / "commodities_1_110.json").read_text())["auctions"]
+    assert all("unit_price" not in x for x in a) and any("buyout" in x for x in a)
+    assert all("unit_price" in x and "buyout" not in x and "bid" not in x for x in c)
+    t = auctions_to_table(c)
+    d = t.to_pydict()
+    assert all(b == u * q for b, u, q in zip(d["buyout"], d["unit_price"], d["quantity"]))
+    # item modifiers / bonus lists survive in item_extra
+    ta = auctions_to_table(a).to_pydict()
+    assert any(x and "modifiers" in x for x in ta["item_extra"])
+
+
 def _fixture_snapshots():
     files = sorted((FIX / "probe").glob("snapshot_*.json")) + sorted((FIX / "probe").glob("commodities_*.json"))
     return files or [FIX / "synthetic" / "snapshot.json"]
@@ -65,7 +79,9 @@ def test_parse_fixture_snapshots(path):
     body = json.loads(path.read_text())
     raw = extract_auctions(body)
     t = auctions_to_table(raw)
-    assert t.num_rows == len(raw) > 0
+    assert t.num_rows == len(raw)
+    if not raw:  # empty houses (112/115/118); the live API omits the "auctions" key entirely
+        return
     d = t.to_pydict()
     assert all(i is not None for i in d["item_id"])
     assert all(q >= 1 for q in d["quantity"])
