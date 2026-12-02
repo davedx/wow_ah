@@ -63,7 +63,10 @@ These match the brief.
   commodity prices between houses doesn't cleanly separate them either. `config.toml [houses]` therefore *guesses*
   from the id layout: groups {110,113,116}, {111,114,117}, {112,115,118}, {119,120,121}, {123,124,125}. To label a group, match
   one price the user sees on their own auction house against `ah price`, then set its `ruleset` label.
-  Plausibly the two large groups are PvP and Normal and the two small ones Roleplay and Roleplay PvP, but that is unverified.
+  **Group 1 (110/113/116) = PvP**, confirmed 2026-12-02: the user saw Black Lotus at 18g 55s 99c with 417 available on
+  their Alliance PvP auction house. House 110's snapshot an hour earlier showed 18g 60s 98c with 426; house 111 was at 16.0g
+  and the small Alliance houses at about 9g. Group 2 is therefore probably Normal, and groups 4–5 Roleplay / Roleplay PvP
+  (unconfirmed).
 - **Evidence for the grouping (first snapshot, 2026-12-02 15:18 UTC):** comparing commodities worth over 1g with at least 20 units listed,
   the closest pairs of houses by median |log price ratio| are **110↔113 (0.088)** and **111↔114 (0.085)**. Cross pairings
   such as 110↔114 come out at 0.135 or more. Black Lotus: 110/113/116 all at 18.5–19.0g, 111/114/117 at 14.8–15.7g. So the
