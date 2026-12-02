@@ -23,8 +23,8 @@ Work from the local data only, using `.venv/bin/ah` from the repo root. Never to
 ```
 If the user named a ruleset ("EU PvP"), map it to a market group via the `ruleset` labels in `config.toml [houses]`
 (`ah sql "SELECT DISTINCT group_id, group_label FROM houses"`), then pass `--group N` to each command. If the label
-is still "unknown", say that the house→ruleset mapping hasn't been confirmed in-game, and present results per group
-(the large groups 1–2 vs the small groups 4–5) rather than guessing.
+is still "unknown", present results per group (large groups 1–2, small groups 4–5) rather than guessing, and ask the
+user for one price they can see on their auction house so you can identify their group (see CLAUDE.md).
 Ignore rows with confidence `thin`. Only mention `low` rows if nothing better exists, and label them clearly.
 
 ## 3. Cross-check each serious candidate
@@ -32,7 +32,7 @@ For the top 5–10 candidates by `profit_after_fees_g`:
 - `ah price "<item>" --json`: is the 7d market (`med7_g`) close to the 30d one (`med30_g`)? If the item just crashed, the "deal" may be the new normal; check `ah movers --json` for it too.
 - `ah seasonality "<item>" --house <sell house id> --json`: the best local hours to sell (high `price_index`, enough `sold_per_hour`) and to buy (low index). Report the sample sizes (`n_days`). If `n_days` < 7, call the timing advice tentative.
 - Check that volume supports the size: units to buy ≤ `units_resellable_7d`. If buying them all would take more than about 2 days of sales (`sold_per_day`), recommend a smaller quantity.
-- For arbitrage across Alliance↔Horde, remind the user they need a character on each side, and that the move goes through Blackwater (its cut is already in the profit). While `config.toml [houses]` is unconfirmed, warn that the two houses might not be in the same market.
+- For arbitrage across Alliance↔Horde, remind the user they need a character on each side, and that the move goes through Blackwater (its cut is already in the profit). For routes involving Blackwater, note that the Blackwater→group assignment is less certain than the Alliance/Horde pairing.
 - For vendor flips, check the listing: `ah sql "SELECT house_id, gold(unit_price), quantity FROM latest_auctions WHERE item_id = N ORDER BY unit_price"`. If `vendor_price_source` is UNVERIFIED, the vendor price came from a classic namespace; tell the user to confirm it in-game before buying.
 
 ## 4. Present a short ranked list (5–8 trades max)
@@ -43,4 +43,4 @@ One line or a compact table row per trade:
 - **volume**: est. sold/day on the sell side and current listings,
 - **confidence** with sample sizes (snapshots, days, est. sales) and the data age.
 
-End with the caveats that apply: fees are from config.toml and need in-game confirmation; sales are estimates (cancellations look like sales); prices move, so recheck right before buying. Keep it short.
+End with the caveats that apply: cut and deposit percentages are from a third-party client check (Blizzard hasn't published them); sales are estimates (cancellations look like sales); prices move, so recheck right before buying. Keep it short.

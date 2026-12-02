@@ -23,17 +23,21 @@ cp .env.example .env    # fill in BNET_CLIENT_ID and BNET_CLIENT_SECRET; never c
 .venv/bin/ah collect
 ```
 
-Settings are in `config.toml`: API namespaces, retention days, **auction fees (confirm in-game)**, noise
-thresholds, schedule, and **`[houses]` market groups (confirm in-game)**.
+Settings are in `config.toml`: API namespaces, retention days, auction fees, noise thresholds, schedule, and
+`[houses]` market groups.
 
-### Two things to confirm in-game
-1. **Fees** (`[fees]`): the AH cut on faction and Blackwater houses, and the deposit rates.
-2. **Market groups** (`[houses]`): the API lists 15 houses with global ids, but doesn't say which Alliance, Horde
-   and Blackwater houses form one market, or which ruleset that market is. The config guesses
-   {110,113,116}, {111,114,117}, {112,115,118} (empty), {119,120,121}, {123,124,125}. To check, pick a rare
-   listing you can see in-game and find it, e.g.
-   `.venv/bin/ah sql "SELECT house_id, gold(unit_price) g, quantity FROM latest_auctions WHERE item_id = <id> ORDER BY g"`,
-   then edit the groups and set their `ruleset` labels (e.g. "PvP"). No data migration is needed.
+### Fees
+`[fees]` is configured from Blizzard's hotfix notes (minimum deposit 1 copper) plus a third-party client check
+for the cut and deposit percentages, which Blizzard hasn't published. Sources are in `docs/DECISIONS.md`.
+
+### Which market is which ruleset
+Each ruleset (Normal, PvP, Roleplay, Roleplay PvP, later Hardcore) is a separate economy with its own Alliance, Horde
+and Blackwater house. The API returns all of them as 15 numbered houses and doesn't label which ruleset each belongs to.
+The data shows four populated markets (two large, two small) plus one empty one (probably Hardcore). Analysis works per
+market group regardless. The ruleset labels only matter when you ask about a specific ruleset ("EU PvP").
+To label your ruleset's group, note the cheapest price of a common item on your auction house (e.g. Black Lotus) and tell
+Claude, or compare it yourself with `.venv/bin/ah price "black lotus"`. The groups' prices differ enough to tell them apart.
+Then set that group's `ruleset` in `config.toml [houses]`.
 
 ## Scheduling (launchd)
 

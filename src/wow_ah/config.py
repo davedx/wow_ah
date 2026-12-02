@@ -34,7 +34,16 @@ class Config:
 
     @property
     def fees(self) -> dict:
-        return self.raw["fees"]
+        """Fee settings, with faction_deposit_rate / neutral_deposit_rate derived for the chosen listing duration."""
+        f = dict(self.raw["fees"])
+        by_hours = f.get("deposit_rate_by_hours")
+        if by_hours:
+            hours = str(f.get("listing_hours", 24))
+            if hours not in by_hours:
+                raise SystemExit(f"config.toml [fees] listing_hours={hours} not in deposit_rate_by_hours {list(by_hours)}")
+            f["faction_deposit_rate"] = float(by_hours[hours])
+            f["neutral_deposit_rate"] = float(by_hours[hours]) * float(f.get("neutral_deposit_multiplier", 5))
+        return f
 
     @property
     def analysis(self) -> dict:

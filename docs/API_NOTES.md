@@ -52,18 +52,24 @@ These match the brief.
 | 119, 120, 121 | Alliance / Horde / Blackwater | 25k / 15k / 0.6k |
 | 123, 124, 125 | Alliance / Horde / Blackwater | 19k / 18k / 0.5k (id 122 is absent) |
 
+- **What Blizzard says officially** (["Choose Your Ruleset"](https://news.blizzard.com/en-us/article/24302070/) and the
+  BlizzCon Forever Deep Dive recap): rulesets are Normal, PvP, Roleplay, Roleplay PvP and Hardcore ("available sometime
+  after launch"). "Each ruleset functions more like its own large ecosystem than a single traditional realm", and Hardcore
+  "will remain a fully enclosed ecosystem". So **each ruleset is a separate economy with its own Alliance, Horde and
+  neutral house**. Four live rulesets give four populated A/H/B triples, and the always-empty triple 112/115/118 is most
+  likely Hardcore (inference, not stated by Blizzard).
 - **The API does not say which houses form one connected market (A + H + Blackwater) or which ruleset each
   market is.** Auction ids come from one global counter (no collisions between houses, all in one id range). Comparing
   commodity prices between houses doesn't cleanly separate them either. `config.toml [houses]` therefore *guesses*
-  from the id layout: groups {110,113,116}, {111,114,117}, {112,115,118}, {119,120,121}, {123,124,125}. **Confirm in-game**
-  (compare a distinctive listing you can see with `ah price` / `ah sql`), then edit the groups and their `ruleset` labels.
+  from the id layout: groups {110,113,116}, {111,114,117}, {112,115,118}, {119,120,121}, {123,124,125}. To label a group, match
+  one price the user sees on their own auction house against `ah price`, then set its `ruleset` label.
   Plausibly the two large groups are PvP and Normal and the two small ones Roleplay and Roleplay PvP, but that is unverified.
 - **Evidence for the grouping (first snapshot, 2026-12-02 15:18 UTC):** comparing commodities worth over 1g with at least 20 units listed,
   the closest pairs of houses by median |log price ratio| are **110↔113 (0.088)** and **111↔114 (0.085)**. Cross pairings
   such as 110↔114 come out at 0.135 or more. Black Lotus: 110/113/116 all at 18.5–19.0g, 111/114/117 at 14.8–15.7g. So the
   Alliance/Horde pairs of the two large groups look right. The Blackwater assignment is weakly supported (116 is closest
   to 110/113; 117 shows no clear preference), and so are the small groups. Re-run the same check with a few days
-  of data (time-series correlation of hourly p10 will be much stronger), or confirm in-game.
+  of data (time-series correlation of hourly p10 will be much stronger).
 
 ## Snapshot endpoints
 `GET /data/wow/ruleset/{id}/auctions/{house}`: gear and other **non-stackable** items.

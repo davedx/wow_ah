@@ -64,9 +64,10 @@ def emit(args, payload: dict, tables: list[tuple[str, list[dict]]], notes: list[
 
 def _fees_note(cfg) -> str:
     fe = cfg.fees
-    return (f"fees (config.toml, confirm in-game): faction cut {fe['faction_ah_cut']:.0%}, Blackwater cut "
-            f"{fe['neutral_ah_cut']:.0%}, deposit {fe['faction_deposit_rate']:.0%}/{fe['neutral_deposit_rate']:.0%} of vendor "
-            "price (refunded on sale). Prices in gold per unit.")
+    return (f"fees (config.toml; cut/deposit % are from a client check, not official Blizzard notes): faction cut "
+            f"{fe['faction_ah_cut']:.0%}, Blackwater cut {fe['neutral_ah_cut']:.0%}, deposit {fe['faction_deposit_rate']:.0%}/"
+            f"{fe['neutral_deposit_rate']:.0%} of vendor price for {fe.get('listing_hours', '?')}h listings (refunded on sale). "
+            "Prices in gold per unit.")
 
 
 # --------------------------------------------------------------------------- commands

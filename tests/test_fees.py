@@ -38,6 +38,17 @@ def test_deposit():
     assert F.deposit(FEES, "alliance", 1000, 20) == pytest.approx(3000)
     assert F.deposit(FEES, "neutral", 1000, 1) == pytest.approx(750)
     assert F.deposit(FEES, "horde", None, 5) == 0
+    assert F.deposit({**FEES, "min_deposit_copper": 1}, "horde", None, 5) == 1
+
+
+def test_config_derives_deposit_rates_from_listing_duration(cfg):
+    f = cfg.fees
+    assert f["listing_hours"] == 24
+    assert f["faction_deposit_rate"] == pytest.approx(0.60)
+    assert f["neutral_deposit_rate"] == pytest.approx(3.00)  # 5x on the neutral house
+    cfg.raw["fees"]["listing_hours"] = 2
+    assert cfg.fees["faction_deposit_rate"] == pytest.approx(0.05)
+    assert cfg.fees["neutral_deposit_rate"] == pytest.approx(0.25)
 
 
 def test_sql_macros_match_python(simulated):

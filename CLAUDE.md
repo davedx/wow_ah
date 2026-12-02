@@ -8,10 +8,13 @@ snapshots as Parquet and per-item aggregates and estimated sales in SQLite, and 
 this data when the user asks questions in plain English.
 
 **Houses and groups (read `docs/API_NOTES.md`):** house ids (110–125) are global; the API ignores the ruleset in the
-URL. A **market group** is one Alliance, one Horde and one Blackwater house sharing an economy. Groups and their
-ruleset labels live in `config.toml [houses]`, and they are an **unverified guess** until the user confirms them
-in-game. When the user says "EU PvP", map it via the group's `ruleset` label. If it is still "unknown", say so,
-and show results per group instead of guessing.
+URL. Each ruleset is its own economy (official Blizzard wording), so a **market group** is one ruleset's Alliance,
+Horde and Blackwater house. Groups live in `config.toml [houses]`. Groups 1–2 are large, 4–5 small, and 3 is empty
+(probably Hardcore, not launched yet). The API doesn't say which group is which ruleset, so the `ruleset` labels stay
+"unknown" until the user tells you. When the user says "EU PvP" and no group is labelled PvP, show results per group
+and ask for one in-game price to identify theirs. To identify: if they give you a price seen on their AH (e.g.
+"Black Lotus cheapest 18.6g on Alliance"), run `ah price "<item>"` and match it to the house with that min/p10. Then
+set that group's `ruleset` label in config.toml and tell them.
 
 **Hard rules:** read-only official API only. Never touch, automate or read the game client. Data is for the user's
 personal use: no public endpoints, no sharing or redistribution. Never print or commit `.env`.
@@ -93,8 +96,8 @@ SELECT i.subclass_name, count(*) FROM latest_prices lp JOIN items i USING (item_
 - **Thin markets lie.** Unique gear with one or two listings produces fake "+400%" moves and fake deals. The
   guards (config `[analysis]`) hide these by default. Rows marked `thin` or `low` are not recommendations.
 - **Gear variants** (bonus lists, modifiers, suffixes) share an item_id, so gear prices are mixed across variants.
-- **Unconfirmed groups**: arbitrage assumes the config's house grouping. Until the user confirms it, say that a
-  cross-house gap may be between houses that aren't connected.
+- **Grouping**: arbitrage assumes the config's house triples. The Alliance/Horde pairs (110↔113, 111↔114) are
+  supported by prices; which Blackwater house belongs to which pair is less certain. Mention this for Blackwater routes.
 - **Seasonality needs history.** Hour-of-day needs roughly 7+ days and weekday patterns roughly 3+ weeks. The CLI says when the data is thin.
 - **Freshness.** Check `ah health` or the `data as of` header. Data older than 2 hours is stale; say so.
 - `deals` assumes resale at the 7d market; `arbitrage` assumes resale at min(7d market, current lowest).
@@ -103,8 +106,9 @@ SELECT i.subclass_name, count(*) FROM latest_prices lp JOIN items i USING (item_
 ## Rules for recommendations
 Every recommendation must state:
 1. **buy price and sell price** per unit, and where (market group + its ruleset label, and house id/name),
-2. **profit after fees**, with the fee assumptions (from config.toml; tell the user these need in-game confirmation
-   until they say otherwise), including the Blackwater transfer cut for Alliance↔Horde moves and the deposit at risk,
+2. **profit after fees**, with the fee assumptions (from config.toml: 5% faction / 15% Blackwater cut, from a
+   third-party client check because Blizzard hasn't published official percentages), including the Blackwater transfer
+   cut for Alliance↔Horde moves and the deposit at risk,
 3. **volume**: estimated units sold per day/7d on the sell side, current listings, and how many units to buy,
 4. **confidence** (high/medium/low/thin) with the sample sizes behind it, and the data age.
 For full trade-finding, use the `find-trades` skill (`.claude/skills/find-trades/SKILL.md`).

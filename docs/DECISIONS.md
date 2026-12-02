@@ -86,7 +86,14 @@ changes, `ah rebuild-sales` recomputes everything from the retained Parquet.
   real consecutive snapshots (`fixtures/real_pair/`).
 
 ## Fees and profit
-- All rates live in `config.toml [fees]`, which you should confirm in-game. Defaults are the classic-era values: 5% faction cut, 15% neutral cut, deposits 15% / 75% of vendor price.
+- **Sources (checked 2026-12-02).** The user asked for fees from Blizzard's own patch notes. The official WoW: Forever
+  hotfix notes only cover the **minimum deposit: 1 silver → 1 copper**. Kaivax's November 10 hotfixes contained it; it was pulled on November 12 and
+  moved to the November 17 weekly maintenance, and players report it live from November 18. Blizzard has **not** published the sale
+  cut or deposit percentages in any official post (hotfix threads November 10 – December 1, the "Choose Your Ruleset" post,
+  BlizzCon Forever panel recaps). The configured percentages come from a client check by conquestcapped.com
+  (November 13): faction cut 5%, neutral cut 15%; deposit 5% / 20% / 60% of vendor price for 2 / 8 / 24 h listings, ×5 on the
+  neutral house. These match the classic-era rules. Update `config.toml [fees]` if Blizzard publishes official values.
+- `listing_hours` (default 24) picks which deposit rate is used for `deposit_at_risk`.
 - Profit = `sell × (1 − cut[sell house]) − buy − transfer`. **Transfer** applies only for Alliance ↔ Horde: you list on Blackwater at the buy price and your other-faction character buys, so Blackwater's cut is paid on the buy price. Buying from or selling to Blackwater needs no transfer.
 - Deposits are refunded on sale, so they are shown as `deposit_at_risk` and not subtracted from profit.
 - **Sell price assumptions:** `deals` resells at the 7-day market price. `arbitrage` uses `min(7d market, current lowest listing on the sell house)`, because you have to undercut what is listed now. Profit is capped at the 7-day sales volume on the sell side (`units_resellable_7d`), so buying 500 of something that sells 20 a week doesn't count as profit.

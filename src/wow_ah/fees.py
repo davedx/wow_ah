@@ -43,4 +43,5 @@ def max_buy_price(fees: dict, sell_price: float, buy_faction: str, sell_faction:
 
 
 def deposit(fees: dict, faction: str, vendor_price: float | None, qty: int = 1) -> float:
-    return deposit_rate(fees, faction) * (vendor_price or 0) * qty
+    """Deposit for one listing of qty units (never below the minimum deposit)."""
+    return max(float(fees.get("min_deposit_copper", 0)), deposit_rate(fees, faction) * (vendor_price or 0) * qty)

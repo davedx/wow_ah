@@ -29,16 +29,22 @@ item_fetch_workers = 8
 days = 30
 
 [fees]
-# !!! CONFIRM THESE IN-GAME !!! These are the classic-era values as remembered by the
-# community; WoW: Forever may differ. Every profit figure in `ah` uses these.
+# Sources (checked 2026-12-02; details in docs/DECISIONS.md "Fees"):
+# - Blizzard's official WoW: Forever hotfix notes only cover the MINIMUM deposit: 1 silver -> 1 copper
+#   (Nov 10 2026 hotfixes, postponed to the Nov 17 weekly maintenance; players report it live since Nov 18).
+# - Blizzard has NOT published the sale cut or the deposit percentages anywhere official. The values below
+#   come from a client check by conquestcapped.com (Nov 13 2026), and match classic-era rules.
+# Every profit figure in `ah` uses these.
 #
 # Auction house cut taken from the final sale price.
 faction_ah_cut = 0.05        # Alliance / Horde houses
 neutral_ah_cut = 0.15        # Blackwater (neutral) house
-# Deposit, as a fraction of the item's vendor sell price per unit, for the listing
-# duration you normally use. Refunded if the item sells, lost if it expires.
-faction_deposit_rate = 0.15
-neutral_deposit_rate = 0.75
+# Deposit = rate x vendor sell price x quantity, by listing duration (2 / 8 / 24 hours) on faction houses;
+# the neutral house charges neutral_deposit_multiplier times that. Refunded if the item sells, lost if it expires.
+deposit_rate_by_hours = { "2" = 0.05, "8" = 0.20, "24" = 0.60 }
+neutral_deposit_multiplier = 5
+listing_hours = 24           # the duration you normally list for; used for deposit_at_risk
+min_deposit_copper = 1
 
 [analysis]
 timezone = "Europe/Amsterdam"
@@ -65,15 +71,16 @@ retention_minute = 23
 bucket_min_minutes = { SHORT = 0, MEDIUM = 30, LONG = 120, VERY_LONG = 480 }
 
 [houses]
-# Which Alliance / Horde / Blackwater houses form one connected market, and which ruleset each market is,
-# is NOT exposed by the API (see docs/API_NOTES.md). This grouping is a guess from the house-id layout
-# (110-112 Alliance, 113-115 Horde, 116-118 Blackwater, then 119-121 and 123-125 as A/H/B triples).
-# !!! CONFIRM IN-GAME !!! and edit freely; analysis re-reads this on every run, so no data migration is needed.
-# `ruleset` is a free-text label; set it once you know (e.g. "PvP").
+# Each ruleset is its own economy with an Alliance, Horde and Blackwater house (Blizzard: "each ruleset functions
+# more like its own large ecosystem"). The API doesn't say which houses belong together or which ruleset they are
+# (see docs/API_NOTES.md). Grouping follows the house-id layout (110-112 Alliance, 113-115 Horde, 116-118
+# Blackwater, then 119-121 and 123-125 as A/H/B triples); the A/H pairs are supported by prices.
+# `ruleset` is a free-text label: set it once you know which group is your ruleset (e.g. "PvP").
+# Analysis re-reads this on every run, so no data migration is needed.
 groups = [
   { id = 1, houses = [110, 113, 116], ruleset = "unknown (large)" },
   { id = 2, houses = [111, 114, 117], ruleset = "unknown (large)" },
-  { id = 3, houses = [112, 115, 118], ruleset = "unknown (empty)" },
+  { id = 3, houses = [112, 115, 118], ruleset = "Hardcore? (not launched yet; always empty)" },
   { id = 4, houses = [119, 120, 121], ruleset = "unknown (small)" },
   { id = 5, houses = [123, 124, 125], ruleset = "unknown (small)" },
 ]
