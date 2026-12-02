@@ -11,7 +11,8 @@
   sales_hourly         estimated sales per snapshot window, with local time and units/hour
   seasonality          hour-of-day x weekday (local tz) price index per item/house
   daily_volatility     per item/house/local day: low, high, swing of p10
-  sales_velocity       units and gold sold in the last 24h / 7d / 30d per item/house
+  sales_velocity       units and gold sold in the last 24h / 7d / 30d per item/house. units_* are upper bounds;
+                       *_low exclude repost suspects (cancel + cheaper relist) and are what the noise guards use
 Macros: gold(copper), local_ts(unix), cut_rate(faction), deposit_rate(faction), transfer_rate(buy_faction, sell_faction).
 
 Houses are global ids; a "group" is one connected market (Alliance + Horde + Blackwater). Cross-house
@@ -121,11 +122,14 @@ def connect(cfg) -> duckdb.DuckDBPyConnection:
         SELECT sa.house_id, sa.item_id,
                coalesce(sum(units_sold) FILTER (WHERE window_end > now - 86400), 0) AS units_24h,
                coalesce(sum(units_sold) FILTER (WHERE window_end > now - 7 * 86400), 0) AS units_7d,
+               coalesce(sum(units_sold - units_repost_suspect) FILTER (WHERE window_end > now - 7 * 86400), 0) AS units_7d_low,
                sum(units_sold) AS units_30d,
                coalesce(sum(gold_copper) FILTER (WHERE window_end > now - 7 * 86400), 0) AS gold_copper_7d,
                any_value(cov.cov_h_7d) AS covered_hours_7d,
                coalesce(sum(units_sold) FILTER (WHERE window_end > now - 7 * 86400), 0)
-                   / greatest(any_value(cov.cov_h_7d), 1) * 24 AS units_per_day_7d
+                   / greatest(any_value(cov.cov_h_7d), 1) * 24 AS units_per_day_7d,
+               coalesce(sum(units_sold - units_repost_suspect) FILTER (WHERE window_end > now - 7 * 86400), 0)
+                   / greatest(any_value(cov.cov_h_7d), 1) * 24 AS units_per_day_7d_low
         FROM s.sales sa, t
         LEFT JOIN cov ON cov.house_id = sa.house_id AND cov.kind = sa.kind
         WHERE window_end > now - 30 * 86400
@@ -257,8 +261,8 @@ def price(con, item_ids: list[int], group_id: int | None = None) -> list[dict]:
            gold(lp.min_buyout) AS min_g, gold(lp.p10) AS p10_g, gold(lp.median) AS median_g,
            lp.n_auctions AS listings, lp.total_qty AS qty,
            gold(m.med7) AS med7_g, gold(m.med30) AS med30_g, m.n_snap7, m.n_snap30,
-           coalesce(v.units_24h, 0) AS sold_24h, coalesce(v.units_7d, 0) AS sold_7d,
-           round(coalesce(v.units_per_day_7d, 0), 1) AS sold_per_day, gold(coalesce(v.gold_copper_7d, 0)) AS traded_7d_g,
+           coalesce(v.units_24h, 0) AS sold_24h, coalesce(v.units_7d_low, 0) AS sold_7d_low, coalesce(v.units_7d, 0) AS sold_7d_high,
+           round(coalesce(v.units_per_day_7d_low, 0), 1) AS sold_per_day_low, gold(coalesce(v.gold_copper_7d, 0)) AS traded_7d_g_high,
            gold(i.sell_price) AS vendor_g
     FROM mkt m
     JOIN houses h ON h.house_id = m.house_id
@@ -316,13 +320,13 @@ def deals(con, cfg, limit: int = 25, include_thin: bool = False, discount: float
     min_list, min_snap, min_sales = _guards(cfg)
     disc = float(discount if discount is not None else cfg.analysis["deal_discount"])
     guard = "" if include_thin else (
-        f"AND m.n_snap7 >= {min_snap} AND coalesce(v.units_7d, 0) >= {min_sales} AND m.avg_listings7 >= {min_list}")
+        f"AND m.n_snap7 >= {min_snap} AND coalesce(v.units_7d_low, 0) >= {min_sales} AND m.avg_listings7 >= {min_list}")
     sql = f"""
     WITH {_market_cte()},
     cand AS (
         SELECT la.house_id, h.faction, la.item_id, la.unit_price, la.quantity,
-               m.med7, m.n_snap7, m.avg_listings7, coalesce(v.units_7d, 0) AS sales7,
-               coalesce(v.units_per_day_7d, 0) AS per_day,
+               m.med7, m.n_snap7, m.avg_listings7, coalesce(v.units_7d_low, 0) AS sales7,
+               coalesce(v.units_7d, 0) AS sales7_high, coalesce(v.units_per_day_7d_low, 0) AS per_day,
                m.med7 * (1 - cut_rate(h.faction)) AS net_sell
         FROM latest_auctions la
         JOIN mkt m USING (house_id, item_id)
@@ -338,7 +342,7 @@ def deals(con, cfg, limit: int = 25, include_thin: bool = False, discount: float
            least(sum(quantity), any_value(sales7)) AS units_resellable_7d,
            gold(sum((net_sell - unit_price) * quantity) / sum(quantity) * least(sum(quantity), any_value(sales7))) AS profit_after_fees_g,
            gold(any_value(i.sell_price) * deposit_rate(any_value(c.faction)) * sum(quantity)) AS deposit_at_risk_g,
-           any_value(sales7) AS sold_7d, round(any_value(per_day), 1) AS sold_per_day,
+           any_value(sales7) AS sold_7d, any_value(sales7_high) AS sold_7d_high, round(any_value(per_day), 1) AS sold_per_day,
            any_value(n_snap7) AS n_snap7, round(any_value(avg_listings7), 1) AS avg_listings7
     FROM cand c
     JOIN houses h USING (house_id)
@@ -369,7 +373,8 @@ def arbitrage(con, cfg, limit: int = 25, include_thin: bool = False, group_id: i
     WITH {_market_cte()},
     sellref AS (
         SELECT m.house_id, h.group_id, h.faction, m.item_id, m.n_snap7, m.avg_listings7,
-               coalesce(v.units_7d, 0) AS sales7, coalesce(v.units_per_day_7d, 0) AS per_day,
+               coalesce(v.units_7d_low, 0) AS sales7, coalesce(v.units_7d, 0) AS sales7_high,
+               coalesce(v.units_per_day_7d_low, 0) AS per_day,
                least(m.med7, coalesce(lp.min_buyout, m.med7)) AS sell_ref
         FROM mkt m
         JOIN houses h USING (house_id)
@@ -378,7 +383,7 @@ def arbitrage(con, cfg, limit: int = 25, include_thin: bool = False, group_id: i
         WHERE h.group_id IS NOT NULL),
     cand AS (
         SELECT ha.group_id, la.house_id AS buy_house_id, ha.faction AS buy_faction, sb.house_id AS sell_house_id,
-               sb.faction AS sell_faction, la.item_id, la.unit_price, la.quantity, sb.sell_ref, sb.sales7, sb.per_day,
+               sb.faction AS sell_faction, la.item_id, la.unit_price, la.quantity, sb.sell_ref, sb.sales7, sb.sales7_high, sb.per_day,
                sb.n_snap7, sb.avg_listings7,
                sb.sell_ref * (1 - cut_rate(sb.faction)) - la.unit_price * (1 + transfer_rate(ha.faction, sb.faction)) AS unit_profit
         FROM latest_auctions la
@@ -394,7 +399,8 @@ def arbitrage(con, cfg, limit: int = 25, include_thin: bool = False, group_id: i
            gold(sum(unit_profit * quantity) / sum(quantity)) AS profit_per_unit_g,
            least(sum(quantity), any_value(sales7)) AS units_resellable_7d,
            gold(sum(unit_profit * quantity) / sum(quantity) * least(sum(quantity), any_value(sales7))) AS profit_after_fees_g,
-           any_value(sales7) AS sold_7d_sell_house, round(any_value(per_day), 1) AS sold_per_day,
+           any_value(sales7) AS sold_7d_sell_house, any_value(sales7_high) AS sold_7d_high_sell_house,
+           round(any_value(per_day), 1) AS sold_per_day,
            any_value(n_snap7) AS n_snap7, round(any_value(avg_listings7), 1) AS avg_listings7_sell_house
     FROM cand c
     JOIN houses hb ON hb.house_id = c.buy_house_id
@@ -441,7 +447,7 @@ def movers(con, cfg, limit: int = 25, include_thin: bool = False, recent_hours: 
     rh = int(recent_hours) * 3600
     guard = "" if include_thin else (
         f"AND n_recent >= {max(min_snap // 2, 2)} AND n_base >= {min_snap} "
-        f"AND list_recent >= {min_list} AND list_base >= {min_list} AND coalesce(v.units_7d, 0) >= {min_sales}")
+        f"AND list_recent >= {min_list} AND list_base >= {min_list} AND coalesce(v.units_7d_low, 0) >= {min_sales}")
     sql = f"""
     WITH t AS (SELECT max(ts) AS now FROM s.snapshots),
     w AS (
@@ -457,7 +463,7 @@ def movers(con, cfg, limit: int = 25, include_thin: bool = False, recent_hours: 
     SELECT h.group_id AS grp, h.group_label, h.name AS house, w.house_id, w.item_id, i.name AS item,
            gold(base) AS base_g, gold(recent) AS recent_g, round(recent / base - 1, 3) AS change,
            n_base, n_recent, round(list_base, 1) AS listings_base, round(list_recent, 1) AS listings_recent,
-           coalesce(v.units_7d, 0) AS sold_7d
+           coalesce(v.units_7d_low, 0) AS sold_7d
     FROM w
     JOIN houses h USING (house_id)
     LEFT JOIN s.items i USING (item_id)
@@ -477,7 +483,7 @@ def volatile(con, cfg, limit: int = 25, include_thin: bool = False, min_day_snap
              group_id: int | None = None) -> list[dict]:
     """Items with big typical intraday swings in p10, and enough sales to trade the swing."""
     min_list, min_snap, min_sales = _guards(cfg)
-    guard = "" if include_thin else f"AND coalesce(v.units_7d, 0) >= {min_sales} AND d.avg_listings >= {min_list}"
+    guard = "" if include_thin else f"AND coalesce(v.units_7d_low, 0) >= {min_sales} AND d.avg_listings >= {min_list}"
     sql = f"""
     WITH d AS (
         SELECT house_id, item_id, count(*) AS n_days, median(swing) AS med_swing,
@@ -489,13 +495,13 @@ def volatile(con, cfg, limit: int = 25, include_thin: bool = False, min_day_snap
            round(med_swing, 3) AS typical_daily_swing, gold(typ_low) AS typical_low_g, gold(typ_high) AS typical_high_g,
            gold(typ_high * (1 - cut_rate(h.faction)) - typ_low) AS profit_per_unit_after_fees_g,
            usual_low_hour, usual_high_hour, d.n_days, d.n_snapshots, round(d.avg_listings, 1) AS avg_listings,
-           coalesce(v.units_7d, 0) AS sold_7d, round(coalesce(v.units_per_day_7d, 0), 1) AS sold_per_day
+           coalesce(v.units_7d_low, 0) AS sold_7d, round(coalesce(v.units_per_day_7d_low, 0), 1) AS sold_per_day
     FROM d
     JOIN houses h USING (house_id)
     LEFT JOIN s.items i USING (item_id)
     LEFT JOIN sales_velocity v USING (house_id, item_id)
     WHERE typ_high * (1 - cut_rate(h.faction)) > typ_low {guard} {_group_filter('h', group_id)}
-    ORDER BY med_swing * least(coalesce(v.units_per_day_7d, 0), 100) DESC
+    ORDER BY med_swing * least(coalesce(v.units_per_day_7d_low, 0), 100) DESC
     LIMIT {int(limit)}
     """
     rows = _rows(con, sql)

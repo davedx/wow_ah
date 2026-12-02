@@ -31,6 +31,7 @@ Always use the venv binary: `.venv/bin/ah <cmd>` (uv is at `~/.local/bin/uv` if 
 | `ah volatile` | typical daily low/high and the usual hours, with volume |
 | `ah sql "<duckdb sql>" [--json]` | ad-hoc query against the views below |
 | `ah collect` / `ah items` / `ah retention` / `ah probe` | collector, item metadata backfill, retention, API probe |
+| `ah rebuild-sales` | recompute all sales estimates from retained Parquet (after changing the method) |
 
 Every analysis command accepts `--json` (use it when you want to post-process results), `--limit N` and `--group N`.
 `deals`, `arbitrage`, `movers` and `volatile` also accept `--include-thin`.
@@ -51,8 +52,9 @@ Every analysis command accepts `--json` (use it when you want to post-process re
   where kind is auctions or commodities.
 - `item_stats(snapshot_id, house_id, ts, item_id, n_auctions, n_buyout_auctions, total_qty, buyout_qty, min_buyout, p10, median)`.
   p10 and median are quantity-weighted unit prices. Join `snapshots` for `kind`.
-- `sales(snapshot_id, house_id, kind, item_id, window_start, window_end, units_sold, gold_copper, n_auctions_sold, n_ambiguous, units_ambiguous)`
-- `sales_windows(snapshot_id, house_id, kind, window_start, window_end, n_disappeared, n_sold, n_ambiguous, n_no_buyout, n_partial)`.
+- `sales(snapshot_id, house_id, kind, item_id, window_start, window_end, units_sold, gold_copper, n_auctions_sold, n_ambiguous, units_ambiguous, units_repost_suspect, units_cancelled)`.
+  units_sold is the upper bound; units_sold − units_repost_suspect is the lower bound (gear only; 0 for commodities).
+- `sales_windows(snapshot_id, house_id, kind, window_start, window_end, n_disappeared, n_sold, n_ambiguous, n_no_buyout, n_partial, n_repost_suspect, n_cancelled)`.
   It records every diffed pair, so zero-sale hours are distinguishable from gaps.
 - `items(item_id, name, quality, class_id, class_name, subclass_id, subclass_name, inventory_type, item_level, required_level, sell_price, purchase_price, is_stackable, max_count, status, source_ns)`.
   `source_ns` other than `static-forever-eu` means the metadata (incl. vendor price) came from a classic namespace and is unverified.
@@ -74,8 +76,8 @@ JOIN houses h USING (house_id) WHERE item_id = 13468 ORDER BY unit_price LIMIT 1
 SELECT ts_local, gold(p10) p10_g, n_auctions FROM hourly_prices
 WHERE item_id = 13468 AND house_id = 110 ORDER BY ts DESC LIMIT 48;
 
--- top items by gold traded in the last 7 days
-SELECT i.name, v.house_id, v.units_7d, gold(v.gold_copper_7d) traded_g
+-- top items by gold traded in the last 7 days (units_7d_low..units_7d is the sales range)
+SELECT i.name, v.house_id, v.units_7d_low, v.units_7d, gold(v.gold_copper_7d) traded_g
 FROM sales_velocity v JOIN items i USING (item_id) ORDER BY v.gold_copper_7d DESC LIMIT 20;
 
 -- profession materials by class (use items.class_name / subclass_name)
@@ -83,9 +85,11 @@ SELECT i.subclass_name, count(*) FROM latest_prices lp JOIN items i USING (item_
 ```
 
 ## Noise caveats (read before recommending anything)
-- **Estimated sales are inferred**: an auction that vanished while its time-left bucket said it couldn't have
-  expired. Cancellations look like sales, bid wins are missed, and collection gaps cause under-counting.
-  Treat sales as an order of magnitude, not a ledger.
+- **Estimated sales are inferred** from vanished listings (`docs/DECISIONS.md`, "Estimated sales"). Commodities use a
+  cheapest-first rule that removes provable cancellations. Gear sales are a **range**: `sold_7d_low` (excluding
+  cancel-and-cheaper-repost suspects) to `sold_7d_high`; quote the range. Guards and volume caps use the low end.
+  Listings bought within one hour of posting are never seen, and collection gaps under-count. Treat sales as an
+  order of magnitude, not a ledger.
 - **Thin markets lie.** Unique gear with one or two listings produces fake "+400%" moves and fake deals. The
   guards (config `[analysis]`) hide these by default. Rows marked `thin` or `low` are not recommendations.
 - **Gear variants** (bonus lists, modifiers, suffixes) share an item_id, so gear prices are mixed across variants.

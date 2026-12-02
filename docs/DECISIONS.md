@@ -55,14 +55,35 @@ The probe showed the API differs from the brief (details in `API_NOTES.md`). Wha
 - Items are aggregated by `item_id` only. Gear variants (random suffixes, `bonus_lists`, `modifiers`) share one id, so their prices are mixed. The variant data is kept in raw Parquet (`item_extra`) if variant-level analysis is ever needed.
 
 ## Estimated sales
-Consecutive snapshots of the same house are diffed by auction id (`src/wow_ah/sales.py`).
-- When an auction disappears, look at its **last-seen time-left bucket**. If that bucket guarantees more remaining time than elapsed between the snapshots, the auction can't have expired, so it is counted as **sold** at its buyout.
-- If the bucket allows expiry (e.g. `SHORT`, or `MEDIUM` across a gap of more than 30 minutes), it is counted as **ambiguous** and not included in sales. The ambiguous count is stored per item, so it can be inspected.
-- Bucket minimums are conservative and configurable (`[sales].bucket_min_minutes`): SHORT 0, MEDIUM 30m, LONG 2h, VERY_LONG 8h. Retail uses VERY_LONG ≥ 12h; classic uses 8h+. With hourly snapshots, everything except SHORT can be classified, and SHORT is only about 4% of listings.
-- Commodities: the API reports each seller's posting with its own id, so a partial purchase shows up as a quantity drop on a surviving id. It is counted as sold units at that posting's unit price.
-- Bid-only auctions are ignored (they only end at expiry). A quantity drop on a surviving auction counts the difference as sold.
-- **Limits:** cancellations look exactly like sales, so trolls who post and cancel inflate volume. Bid wins are missed. After a collection gap (sleep, outage) the elapsed time is large, more disappearances become ambiguous, and sales are under-counted. `sales_windows` records every diffed pair, so coverage hours are known and per-day rates divide by covered hours, not wall-clock.
-- In the simulated market (no cancellations) detection has zero false positives and catches most true sales (tested).
+Consecutive snapshots of the same house and feed are diffed by auction id (`src/wow_ah/sales.py`). If the method
+changes, `ah rebuild-sales` recomputes everything from the retained Parquet.
+- **Expiry vs sale.** When an auction disappears, look at its last-seen time-left bucket. If the bucket guarantees more
+  remaining time than elapsed between the snapshots, it can't have expired. If it could have expired (SHORT, or MEDIUM
+  across a gap of more than 30 minutes), it is counted as **ambiguous** and excluded from sales. Bucket minimums are
+  conservative and configurable (`[sales].bucket_min_minutes`): SHORT 0, MEDIUM 30m, LONG 2h, VERY_LONG 8h.
+- **Commodities fill cheapest-first** (verified: 1305 of 1306 partially bought listings in the first real hour were
+  exactly the cheapest surviving listing of their item). So:
+  - a quantity drop on a surviving listing is a certain purchase of the difference;
+  - a listing that vanished (and couldn't have expired) **while a cheaper listing of the same item survived the whole
+    window cannot have been bought**. It is counted as **cancelled** (`units_cancelled`), not sold. That's about 11% of such
+    disappearances on the large houses.
+- **Gear (main feed) repost suspects.** Gear has no fill order, but cancel-and-undercut is common. A "sold" gear
+  auction whose exact variant (item_id + bonus lists/modifiers + quantity) appears as a *new, cheaper* listing in the
+  same window is counted in `units_repost_suspect`. That's about 30% of gear "sales" on real data. Gear sales are reported as a
+  range: **low = units_sold − units_repost_suspect, high = units_sold**. For commodities, low = high, because the
+  cheapest-first rule already removed provable cancellations.
+- **Noise guards and the resellable-volume cap use the low estimate**; `price` shows both.
+- Bid-only auctions are ignored (they only end at expiry).
+- **Limits:** commodity cancellations priced at or below the cheapest survivor, and gear cancellations without a
+  cheaper repost, still look like sales. Another seller posting the same gear variant cheaper makes a real sale look
+  like a suspect (hence a range, not a correction). Listings posted and bought within one window are never seen, so
+  fast-moving cheap listings are under-counted. Bid wins are missed. After a collection gap (sleep, outage) more
+  disappearances become ambiguous and sales are under-counted. `sales_windows` records every diffed pair, so
+  per-day rates divide by covered hours, not wall-clock.
+- First real hour (house 110, 15:18 → 16:18 UTC): auctions feed 28.2k disappeared, 9.4k "sold" (2.8k repost suspects),
+  18.7k ambiguous. Commodities 29.1k disappeared, 12.4k sold + 463 partial buys, 1.5k cancelled, 15.1k ambiguous.
+- Tested on a simulated market with cheapest-first commodity buyers and random cancellations, and on a fixture of two
+  real consecutive snapshots (`fixtures/real_pair/`).
 
 ## Fees and profit
 - All rates live in `config.toml [fees]`, which you should confirm in-game. Defaults are the classic-era values: 5% faction cut, 15% neutral cut, deposits 15% / 75% of vendor price.

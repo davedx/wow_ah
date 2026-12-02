@@ -53,6 +53,7 @@ class Market:
         self.next_id = 381_000_000
         self.auctions: dict[int, dict[int, dict]] = {h: {} for h in HOUSES}
         self.truth_sold: dict[int, list] = {h: [] for h in HOUSES}
+        self.truth_cancelled: dict[int, int] = {h: 0 for h in HOUSES}
         for h in HOUSES:
             for _ in range(80):
                 self._post(h, hours_back=self.rng.uniform(0, 40))
@@ -88,11 +89,32 @@ class Market:
                 if a["expires"] <= now:
                     del aucs[aid]
                     continue
+                if ITEMS[a["item"]][6]:
+                    if self.rng.random() < 0.03 * hours:  # commodity seller cancels
+                        self.truth_cancelled[h] += 1
+                        del aucs[aid]
+                    continue
                 cheap = a["unit"] <= self.price(a["item"], h)
                 p = (0.25 if cheap else 0.04) * hours
                 if not a["bid_only"] and self.rng.random() < p:
                     self.truth_sold[h].append((aid, a["item"], a["qty"], a["unit"]))
                     del aucs[aid]
+            # commodity buyers: the house fills each purchase from the cheapest listing up (partial fills allowed)
+            for item, spec in ITEMS.items():
+                if not spec[6] or item == 4338:  # no AH demand for Mageweave: it stays under vendor price
+                    continue
+                want = int(self.rng.expovariate(1 / 12) * hours)
+                book = sorted((a["unit"], aid) for aid, a in aucs.items() if a["item"] == item)
+                for unit, aid in book:
+                    if want <= 0 or unit > self.price(item, h) * 1.15:
+                        break
+                    a = aucs[aid]
+                    take = min(want, a["qty"])
+                    want -= take
+                    self.truth_sold[h].append((aid, item, take, unit))
+                    a["qty"] -= take
+                    if a["qty"] == 0:
+                        del aucs[aid]
             for _ in range(int(self.rng.uniform(5, 10) * hours)):
                 self._post(h)
 

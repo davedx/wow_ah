@@ -128,22 +128,60 @@ def store_snapshot(
 
     if prev is not None and prev["parquet_path"] and (data_dir / prev["parquet_path"]).exists():
         prev_table = pq.read_table(data_dir / prev["parquet_path"])
-        rows, summ = detect_sales(prev_table, table, ts - prev["ts"], bucket_min_minutes)
+        rows, summ = detect_sales(prev_table, table, ts - prev["ts"], bucket_min_minutes, kind)
         con.executemany(
             """INSERT INTO sales (snapshot_id, house_id, kind, item_id, window_start, window_end, units_sold,
-                                  gold_copper, n_auctions_sold, n_ambiguous, units_ambiguous)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                                  gold_copper, n_auctions_sold, n_ambiguous, units_ambiguous, units_repost_suspect,
+                                  units_cancelled)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             [(sid, house_id, kind, r["item_id"], prev["ts"], ts, r["units_sold"], r["gold_copper"],
-              r["n_auctions_sold"], r["n_ambiguous"], r["units_ambiguous"]) for r in rows],
+              r["n_auctions_sold"], r["n_ambiguous"], r["units_ambiguous"], r["units_repost_suspect"],
+              r["units_cancelled"]) for r in rows],
         )
         con.execute(
             """INSERT INTO sales_windows (snapshot_id, house_id, kind, window_start, window_end, n_disappeared,
-                                          n_sold, n_ambiguous, n_no_buyout, n_partial) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                                          n_sold, n_ambiguous, n_no_buyout, n_partial, n_repost_suspect, n_cancelled)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
             (sid, house_id, kind, prev["ts"], ts, summ["n_disappeared"], summ["n_sold"], summ["n_ambiguous"],
-             summ["n_no_buyout"], summ["n_partial"]),
+             summ["n_no_buyout"], summ["n_partial"], summ["n_repost_suspect"], summ["n_cancelled"]),
         )
     con.commit()
     return "new", sid
+
+
+def rebuild_sales(con, data_dir: Path, bucket_min_minutes: dict | None = None) -> int:
+    """Recompute sales / sales_windows from the retained raw Parquet (e.g. after changing the method)."""
+    con.execute("DELETE FROM sales")
+    con.execute("DELETE FROM sales_windows")
+    snaps = con.execute(
+        "SELECT snapshot_id, house_id, kind, ts, parquet_path FROM snapshots ORDER BY house_id, kind, ts").fetchall()
+    n = 0
+    prev, prev_table = None, None
+    for sn in snaps:
+        path = data_dir / sn["parquet_path"] if sn["parquet_path"] else None
+        table = pq.read_table(path) if path is not None and path.exists() else None
+        if prev is not None and (prev["house_id"], prev["kind"]) == (sn["house_id"], sn["kind"]) \
+                and prev_table is not None and table is not None:
+            rows, summ = detect_sales(prev_table, table, sn["ts"] - prev["ts"], bucket_min_minutes, sn["kind"])
+            con.executemany(
+                """INSERT INTO sales (snapshot_id, house_id, kind, item_id, window_start, window_end, units_sold,
+                                      gold_copper, n_auctions_sold, n_ambiguous, units_ambiguous, units_repost_suspect,
+                                      units_cancelled)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                [(sn["snapshot_id"], sn["house_id"], sn["kind"], r["item_id"], prev["ts"], sn["ts"], r["units_sold"],
+                  r["gold_copper"], r["n_auctions_sold"], r["n_ambiguous"], r["units_ambiguous"],
+                  r["units_repost_suspect"], r["units_cancelled"]) for r in rows])
+            con.execute(
+                """INSERT INTO sales_windows (snapshot_id, house_id, kind, window_start, window_end, n_disappeared,
+                                              n_sold, n_ambiguous, n_no_buyout, n_partial, n_repost_suspect, n_cancelled)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (sn["snapshot_id"], sn["house_id"], sn["kind"], prev["ts"], sn["ts"], summ["n_disappeared"],
+                 summ["n_sold"], summ["n_ambiguous"], summ["n_no_buyout"], summ["n_partial"], summ["n_repost_suspect"],
+                 summ["n_cancelled"]))
+            n += 1
+        prev, prev_table = sn, table
+    con.commit()
+    return n
 
 
 class Collector:

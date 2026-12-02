@@ -72,7 +72,9 @@ CREATE TABLE IF NOT EXISTS sales (
     gold_copper      INTEGER NOT NULL,
     n_auctions_sold  INTEGER NOT NULL,
     n_ambiguous      INTEGER NOT NULL,
-    units_ambiguous  INTEGER NOT NULL
+    units_ambiguous  INTEGER NOT NULL,
+    units_repost_suspect INTEGER NOT NULL DEFAULT 0, -- gear: of units_sold, relisted cheaper (likely cancel+undercut)
+    units_cancelled  INTEGER NOT NULL DEFAULT 0      -- commodities: vanished above a surviving cheaper listing
 );
 CREATE UNIQUE INDEX IF NOT EXISTS sales_pk ON sales (snapshot_id, item_id);
 CREATE INDEX IF NOT EXISTS sales_item ON sales (item_id, house_id, window_end);
@@ -89,7 +91,9 @@ CREATE TABLE IF NOT EXISTS sales_windows (
     n_sold         INTEGER,
     n_ambiguous    INTEGER,
     n_no_buyout    INTEGER,
-    n_partial      INTEGER
+    n_partial      INTEGER,
+    n_repost_suspect INTEGER DEFAULT 0,
+    n_cancelled    INTEGER DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS sales_windows_end ON sales_windows (window_end);
 
@@ -162,4 +166,21 @@ def connect(path: Path) -> sqlite3.Connection:
     con.execute("PRAGMA synchronous=NORMAL")
     con.execute("PRAGMA foreign_keys=OFF")
     con.executescript(SCHEMA)
+    _migrate(con)
     return con
+
+
+MIGRATIONS = [  # (table, column, DDL) added after the first real data was collected
+    ("sales", "units_repost_suspect", "INTEGER NOT NULL DEFAULT 0"),
+    ("sales_windows", "n_repost_suspect", "INTEGER DEFAULT 0"),
+    ("sales", "units_cancelled", "INTEGER NOT NULL DEFAULT 0"),
+    ("sales_windows", "n_cancelled", "INTEGER DEFAULT 0"),
+]
+
+
+def _migrate(con: sqlite3.Connection) -> None:
+    for table, col, ddl in MIGRATIONS:
+        cols = {r[1] for r in con.execute(f"PRAGMA table_info({table})")}
+        if col not in cols:
+            con.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
+    con.commit()

@@ -102,6 +102,17 @@ def cmd_collect(cfg, args):
         sys.exit(1)
 
 
+def cmd_rebuild_sales(cfg, args):
+    from . import db as dbm
+    from .collect import rebuild_sales, run_lock
+    from .sales import DEFAULT_BUCKET_MIN_MINUTES
+    setup_logging(cfg, "collector", verbose=True)
+    buckets = {**DEFAULT_BUCKET_MIN_MINUTES, **cfg.raw.get("sales", {}).get("bucket_min_minutes", {})}
+    with run_lock(cfg.data_dir):
+        n = rebuild_sales(dbm.connect(cfg.db_path), cfg.data_dir, buckets)
+    print(f"recomputed {n} sales windows")
+
+
 def cmd_items(cfg, args):
     from . import db as dbm
     from .api import make_client
@@ -253,6 +264,7 @@ def main(argv=None) -> None:
 
     add("probe", cmd_probe, "discover/verify API endpoints, save fixtures")
     add("collect", cmd_collect, "fetch all houses once (what launchd runs hourly)")
+    add("rebuild-sales", cmd_rebuild_sales, "recompute estimated sales from retained raw snapshots")
     sp = add("items", cmd_items, "fetch missing item metadata")
     sp.add_argument("--limit", type=int)
     sp = add("health", cmd_health, "last fetch per house, gaps, errors")
@@ -289,7 +301,7 @@ def main(argv=None) -> None:
     cfg = load_config()
     t0 = time.time()
     args.fn(cfg, args)
-    if not getattr(args, "json", False) and args.cmd not in ("collect", "probe", "retention", "items", "launchd"):
+    if not getattr(args, "json", False) and args.cmd not in ("collect", "probe", "retention", "items", "launchd", "rebuild-sales"):
         print(f"({time.time() - t0:.1f}s)", file=sys.stderr)
 
 

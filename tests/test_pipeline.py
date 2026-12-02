@@ -47,6 +47,15 @@ def test_dedup_not_modified_and_hash(simulated):
     assert status == "unchanged"
 
 
+def test_rebuild_sales_matches_live(simulated):
+    from wow_ah.collect import rebuild_sales
+    con = simulated["collector"].con
+    before = con.execute("SELECT count(*), sum(units_sold), sum(units_repost_suspect) FROM sales").fetchone()
+    n = rebuild_sales(con, simulated["cfg"].data_dir, simulated["collector"].buckets)
+    after = con.execute("SELECT count(*), sum(units_sold), sum(units_repost_suspect) FROM sales").fetchone()
+    assert n > 0 and tuple(before) == tuple(after)
+
+
 def test_health(simulated):
     h = health(dbm.connect(simulated["cfg"].db_path))
     assert len(h["houses"]) == 8  # 4 houses x 2 feeds
