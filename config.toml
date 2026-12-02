@@ -1,0 +1,58 @@
+# wow-ah configuration. Secrets live in .env, not here.
+
+[api]
+oauth_url = "https://oauth.battle.net/token"
+host = "https://eu.api.blizzard.com"
+namespace_dynamic = "dynamic-forever-eu"
+namespace_static = "static-forever-eu"
+locale = "en_GB"
+# Blizzard allows 100 req/s and 36,000 req/h per client. We stay far below.
+max_requests_per_second = 10
+timeout_seconds = 180
+max_retries = 5
+backoff_base_seconds = 2.0
+backoff_max_seconds = 120.0
+
+[collector]
+# Empty list = every ruleset found in /data/wow/ruleset/index.
+rulesets = []
+# Concurrent item-metadata fetches (auction snapshots are fetched one at a time).
+item_fetch_workers = 4
+
+[retention]
+# Raw Parquet snapshots and aggregate rows older than this are deleted by `ah retention`.
+days = 30
+
+[fees]
+# !!! CONFIRM THESE IN-GAME !!! These are the classic-era values as remembered by the
+# community; WoW: Forever may differ. Every profit figure in `ah` uses these.
+#
+# Auction house cut taken from the final sale price.
+faction_ah_cut = 0.05        # Alliance / Horde houses
+neutral_ah_cut = 0.15        # Blackwater (neutral) house
+# Deposit, as a fraction of the item's vendor sell price per unit, for the listing
+# duration you normally use. Refunded if the item sells, lost if it expires.
+faction_deposit_rate = 0.15
+neutral_deposit_rate = 0.75
+
+[analysis]
+timezone = "Europe/Amsterdam"
+# Noise guards: nothing is flagged unless it clears these.
+min_listings = 3             # current active auctions for the item in that house
+min_snapshots = 6            # snapshots in the reference window
+min_sales_7d = 10            # estimated units sold in the last 7 days (per house)
+# `deals`: current min price at least this far under the 7-day median.
+deal_discount = 0.25
+# `movers`: minimum average listings over the comparison windows.
+movers_min_listings = 5
+
+[schedule]
+# launchd: collector runs every hour at this minute; retention daily at hour:minute (local time).
+collect_minute = 7
+retention_hour = 4
+retention_minute = 23
+
+[sales]
+# Minimum minutes left guaranteed by each time-left bucket, used to tell sales from expiries.
+# Conservative: an auction last seen as VERY_LONG has at least 8h left in every WoW version.
+bucket_min_minutes = { SHORT = 0, MEDIUM = 30, LONG = 120, VERY_LONG = 480 }

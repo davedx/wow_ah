@@ -1,0 +1,29 @@
+[project]
+name = "wow-ah"
+version = "0.1.0"
+description = "WoW: Forever auction house price tracker and trade finder (personal use)"
+readme = "README.md"
+authors = [
+    { name = "Dave Clayton", email = "davedx@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=2.0.1",
+    "httpx>=0.29.0",
+    "pyarrow>=26.0.1",
+]
+
+[project.scripts]
+ah = "wow_ah.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
