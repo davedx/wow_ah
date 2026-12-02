@@ -54,9 +54,10 @@ CREATE TABLE IF NOT EXISTS item_stats (
     buyout_qty        INTEGER NOT NULL,
     min_buyout        REAL,              -- per unit
     p10               REAL,              -- per unit, quantity-weighted
-    median            REAL,              -- per unit, quantity-weighted
-    PRIMARY KEY (snapshot_id, item_id)
-) WITHOUT ROWID;
+    median            REAL               -- per unit, quantity-weighted
+);
+-- Plain rowid tables (not WITHOUT ROWID): DuckDB's sqlite scanner can only parallelise rowid tables (~5x faster).
+CREATE UNIQUE INDEX IF NOT EXISTS item_stats_pk ON item_stats (snapshot_id, item_id);
 CREATE INDEX IF NOT EXISTS item_stats_item ON item_stats (item_id, ruleset_id, house_id, ts);
 CREATE INDEX IF NOT EXISTS item_stats_ts ON item_stats (ts);
 
@@ -71,9 +72,9 @@ CREATE TABLE IF NOT EXISTS sales (
     gold_copper      INTEGER NOT NULL,
     n_auctions_sold  INTEGER NOT NULL,
     n_ambiguous      INTEGER NOT NULL,
-    units_ambiguous  INTEGER NOT NULL,
-    PRIMARY KEY (snapshot_id, item_id)
-) WITHOUT ROWID;
+    units_ambiguous  INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS sales_pk ON sales (snapshot_id, item_id);
 CREATE INDEX IF NOT EXISTS sales_item ON sales (item_id, ruleset_id, house_id, window_end);
 CREATE INDEX IF NOT EXISTS sales_end ON sales (window_end);
 

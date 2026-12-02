@@ -5,6 +5,7 @@ Decisions made without asking, with reasons. Newest context first within each se
 ## Stack
 - **Python 3.12 via uv** (`~/.local/bin/uv`; the system Python is 3.9). Dependencies: httpx, pyarrow, duckdb; pytest for tests. No other runtime deps. Config is parsed with the standard-library `tomllib`.
 - **SQLite (WAL) is the system of record** for snapshot metadata, per-item aggregates, sales estimates, item metadata and the fetch log. **DuckDB** attaches it read-only (`sqlite` extension, auto-installed into `~/.duckdb` on first use) and reads the raw Parquet. The `ah` CLI is a thin layer over DuckDB views, so ad-hoc analysis (`ah sql`) uses the same definitions.
+- **SQLite tables are plain rowid tables** with unique indexes, not `WITHOUT ROWID`. DuckDB's sqlite scanner only parallelises rowid tables. In a scale test (16M aggregate rows: 14 days × 12 houses × 4,000 items), market-wide commands dropped from 6–11s to 1.3–3s. Item-specific commands such as `price` and `seasonality` take under 0.1s either way, because the item filter is pushed down to the SQLite index. If 30 days of real data makes the market-wide commands slow, the next step is a columnar DuckDB mirror refreshed after each collection.
 - **Sync httpx plus a small thread pool** (item metadata only) rather than asyncio. Volume is tiny: about 12 snapshot requests an hour.
 
 ## Units and conventions
