@@ -96,8 +96,10 @@ SELECT i.subclass_name, count(*) FROM latest_prices lp JOIN items i USING (item_
 - **Thin markets lie.** Unique gear with one or two listings produces fake "+400%" moves and fake deals. The
   guards (config `[analysis]`) hide these by default. Rows marked `thin` or `low` are not recommendations.
 - **Gear variants** (bonus lists, modifiers, suffixes) share an item_id, so gear prices are mixed across variants.
-- **Grouping**: arbitrage assumes the config's house triples. The Alliance/Horde pairs (110↔113, 111↔114) are
-  supported by prices; which Blackwater house belongs to which pair is less certain. Mention this for Blackwater routes.
+- **Grouping**: group 1 (PvP: 110/113/116) is fully confirmed in-game. For other groups, the Alliance/Horde pairs are
+  supported by prices but the Blackwater assignment is less certain; mention this for their Blackwater routes.
+- **PvP is one faction per account** (Blizzard's ruleset rules). The user plays Alliance on PvP, so their usable houses
+  are Alliance 110 and Blackwater 116. Don't recommend Horde-side or Alliance↔Horde trades on PvP.
 - **Seasonality needs history.** Hour-of-day needs roughly 7+ days and weekday patterns roughly 3+ weeks. The CLI says when the data is thin.
 - **Freshness.** Check `ah health` or the `data as of` header. Data older than 2 hours is stale; say so.
 - `deals` assumes resale at the 7d market; `arbitrage` assumes resale at min(7d market, current lowest).

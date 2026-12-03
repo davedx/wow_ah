@@ -78,7 +78,7 @@ bucket_min_minutes = { SHORT = 0, MEDIUM = 30, LONG = 120, VERY_LONG = 480 }
 # `ruleset` is a free-text label: set it once you know which group is your ruleset (e.g. "PvP").
 # Analysis re-reads this on every run, so no data migration is needed.
 groups = [
-  { id = 1, houses = [110, 113, 116], ruleset = "PvP" },  # user-confirmed 2026-12-02 (Black Lotus price match)
+  { id = 1, houses = [110, 113, 116], ruleset = "PvP" },  # user-confirmed 2026-12-02 (Black Lotus on 110) and 2026-12-03 (Sewing Machine 6g80s4c on 116, exact copper match)
   { id = 2, houses = [111, 114, 117], ruleset = "unknown (large)" },
   { id = 3, houses = [112, 115, 118], ruleset = "Hardcore? (not launched yet; always empty)" },
   { id = 4, houses = [119, 120, 121], ruleset = "unknown (small)" },

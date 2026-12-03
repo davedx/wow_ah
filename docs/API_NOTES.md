@@ -67,6 +67,10 @@ These match the brief.
   their Alliance PvP auction house. House 110's snapshot an hour earlier showed 18g 60s 98c with 426; house 111 was at 16.0g
   and the small Alliance houses at about 9g. Group 2 is therefore probably Normal, and groups 4–5 Roleplay / Roleplay PvP
   (unconfirmed).
+- **Blackwater 116 = PvP neutral house**, confirmed 2026-12-03 at the Booty Bay auctioneer. The user saw Sewing Machine at
+  6g 80s 4c, exactly house 116's cheapest listing in the 17:17 snapshot (68,004c); house 117 was at 6g 30s. Goblin Rocket
+  Fuel was 22s 60c in-game versus 22s 59c in the snapshot. This also confirms that the in-game neutral goblin auction house is
+  the API's "Blackwater Auction House". So group 1 = {110, 113, 116} is fully confirmed.
 - **Evidence for the grouping (first snapshot, 2026-12-02 15:18 UTC):** comparing commodities worth over 1g with at least 20 units listed,
   the closest pairs of houses by median |log price ratio| are **110↔113 (0.088)** and **111↔114 (0.085)**. Cross pairings
   such as 110↔114 come out at 0.135 or more. Black Lotus: 110/113/116 all at 18.5–19.0g, 111/114/117 at 14.8–15.7g. So the
