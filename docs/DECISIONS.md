@@ -67,6 +67,10 @@ changes, `ah rebuild-sales` recomputes everything from the retained Parquet.
   - a listing that vanished (and couldn't have expired) **while a cheaper listing of the same item survived the whole
     window cannot have been bought**. It is counted as **cancelled** (`units_cancelled`), not sold. That's about 11% of such
     disappearances on the large houses.
+- **Same-price relists (added 2026-12-05).** Repost suspects now also include relists at the *same* price, in both
+  feeds. A Blackwater seller cancelling and reposting 12–13 Sewing Machines at 6.80g every hour had looked like
+  ~110 sales a day, and that led to a bad recommendation. After the fix, about 18% of Alliance and 7% of Blackwater
+  commodity "sales" are flagged. Recommendations must use the low estimate.
 - **Gear (main feed) repost suspects.** Gear has no fill order, but cancel-and-undercut is common. A "sold" gear
   auction whose exact variant (item_id + bonus lists/modifiers + quantity) appears as a *new, cheaper* listing in the
   same window is counted in `units_repost_suspect`. That's about 30% of gear "sales" on real data. Gear sales are reported as a

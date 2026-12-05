@@ -17,11 +17,12 @@ Method (see docs/DECISIONS.md, "Estimated sales"):
     the same item survived the whole window cannot have been bought. It is counted as
     *cancelled* (units_cancelled), not sold. That's about 11-13% of long-bucket commodity
     disappearances.
-  * Gear (repost suspects): a "sold" auction whose exact variant (item_id + item_extra +
-    quantity) shows up as a *new* listing at a *lower* unit price in the same window looks like
-    a cancel-and-undercut. Such units stay in units_sold (upper bound) and are also counted in
-    units_repost_suspect, so units_sold - units_repost_suspect is a lower bound. On real
-    data about 30% of gear "sales" are suspects.
+  * Repost suspects (both feeds): a "sold" listing whose exact variant (item_id + item_extra +
+    quantity) shows up as a *new* listing at the *same or lower* unit price in the same window
+    looks like a cancel-and-repost. Such units stay in units_sold (upper bound) and are also
+    counted in units_repost_suspect, so units_sold - units_repost_suspect is a lower bound.
+    Same-price relists were added on 2026-12-05: a Blackwater Sewing Machine seller who
+    cancelled and reposted 12-13 units at 6.80g every hour had looked like ~110 sales a day.
 Limits: commodity cancellations at or below the cheapest survivor, and gear cancellations
 without a cheaper repost, still look like sales; another seller posting the same gear
 variant cheaper makes a real sale look like a suspect; listings posted and bought within
@@ -107,8 +108,9 @@ def detect_sales(
             s["gold_copper"] += int(buyout)
             s["n_auctions_sold"] += 1
             summary["n_sold"] += 1
-            cheaper = new_min.get((iid, ex, qty)) if kind != "commodities" else None
-            if cheaper is not None and unit is not None and cheaper < unit:
+            # same-or-cheaper relist of the exact variant/stack size: cancel-and-repost suspect
+            relist = new_min.get((iid, ex, qty))
+            if relist is not None and unit is not None and relist <= unit:
                 s["units_repost_suspect"] += qty
                 summary["n_repost_suspect"] += 1
         else:
