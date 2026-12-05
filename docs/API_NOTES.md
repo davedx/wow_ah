@@ -71,6 +71,21 @@ These match the brief.
   6g 80s 4c, exactly house 116's cheapest listing in the 17:17 snapshot (68,004c); house 117 was at 6g 30s. Goblin Rocket
   Fuel was 22s 60c in-game versus 22s 59c in the snapshot. This also confirms that the in-game neutral goblin auction house is
   the API's "Blackwater Auction House". So group 1 = {110, 113, 116} is fully confirmed.
+- **Time-series check, 2026-12-05** (68 hourly snapshots over about 3.1 days; `scripts/check_groups.py`). Liquid commodities
+  only, compared per house pair:
+  - *Hourly* p10 return correlations are about 0 for every pair (|r| ≤ 0.02): hourly moves are dominated by individual
+    listings appearing and selling, so this measure can't separate houses.
+  - **6-hour-block median return correlation** does separate them. Blackwater 116 co-moves with 110/113 (0.10/0.13) versus
+    ≤0.05 for all others, which matches the in-game confirmation, so the method is validated. **Blackwater 117 co-moves with 111/114
+    (0.105/0.092) versus ≤0.045 for all others → group 2 = {111, 114, 117} supported.** Blackwater 121 co-moves most
+    with 119 (0.104, next 0.076) → group 4 weakly supported. Blackwater 125 is too thin (about 95 items) for co-movement
+    (all |r| ≤ 0.06), but its cross-item price structure is closest to 124 (dispersion 0.90 versus ≥0.96) → group 5 weakly
+    supported.
+  - **Alliance/Horde pairs** by cross-item log-price dispersion (lower = more alike): 110↔113 0.53 (versus 110↔114 0.60);
+    111↔114 0.59 (versus 111↔113 0.63); 123↔124 0.62 (versus 123↔120 0.73); leaving 119↔120 (0.70, a tie with 119↔124).
+    Large-market A/H houses all co-move about equally at 6h (~0.09–0.13), presumably server-wide demand cycles.
+  - **Verdict:** nothing contradicts `config.toml [houses]`. Groups 1 (in-game) and 2 (co-movement) are solid; the small
+    groups 4–5 are consistent but weakly evidenced. Re-run the script after a few weeks of data for a stronger read.
 - **Evidence for the grouping (first snapshot, 2026-12-02 15:18 UTC):** comparing commodities worth over 1g with at least 20 units listed,
   the closest pairs of houses by median |log price ratio| are **110↔113 (0.088)** and **111↔114 (0.085)**. Cross pairings
   such as 110↔114 come out at 0.135 or more. Black Lotus: 110/113/116 all at 18.5–19.0g, 111/114/117 at 14.8–15.7g. So the
