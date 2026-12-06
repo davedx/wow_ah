@@ -114,6 +114,9 @@ Every recommendation must state:
 3. **volume**: estimated units sold per day/7d on the sell side, current listings, and how many units to buy,
 4. **confidence** (high/medium/low/thin) with the sample sizes behind it, and the data age.
 For full trade-finding, use the `find-trades` skill (`.claude/skills/find-trades/SKILL.md`).
+For the user's main route (Alliance 110 → Blackwater 116), prefer `.venv/bin/python scripts/route_scan.py`: it prices
+the sell side from realized sales, not listings (`--check <item ids>` prints hourly series). Market observations so
+far are in `docs/MARKET_NOTES.md`; read them and add new dated findings there.
 
 ## Development
 - Tests: `.venv/bin/python -m pytest -q` (fixtures in `fixtures/`, simulated market in `tests/fakes.py`).
